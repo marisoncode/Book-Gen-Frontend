@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { BookWorkflowPage } from "./BookWorkflowPage";
+import { LiveReplicaPreview } from "../components/LiveReplicaPreview";
 import {
   BookOpen,
   CheckCircle2,
@@ -91,12 +92,12 @@ const THEME_PRESETS = [
 ];
 
 const FONT_OPTIONS = [
+  "Nunito",
   "Poppins",
   "Fredoka",
   "Quicksand",
   "Plus Jakarta Sans",
   "Merriweather",
-  "Comic Sans MS",
   "Trebuchet MS",
   "Georgia",
 ];
@@ -138,6 +139,7 @@ export const CreateBookPage: React.FC = () => {
     page_count: 0,
   }));
   const [openTypoGroups, setOpenTypoGroups] = useState<Record<string, boolean>>({
+    core: true,
     cover: false,
     chapter: false,
     body: false,
@@ -183,14 +185,14 @@ export const CreateBookPage: React.FC = () => {
   const resetTypographyDefaults = () => {
     setConfig((prev) => ({
       ...prev,
-      heading_font: "Comic Sans MS",
-      heading_font_size: 14,
+      heading_font: "Nunito",
+      heading_font_size: 13.5,
       heading_font_weight: "bold",
-      body_font: "Comic Sans MS",
-      body_font_size: 12.5,
+      body_font: "Nunito",
+      body_font_size: 12,
       body_font_weight: "normal",
       text_alignment: "left",
-      typography: createDefaultTypography(prev.grade, "Poppins", "Poppins"),
+      typography: createDefaultTypography(prev.grade, "Nunito", "Nunito"),
     }));
   };
 
@@ -715,10 +717,11 @@ export const CreateBookPage: React.FC = () => {
                     Grade <span className="text-rose-500">*</span>
                   </label>
                   <select
-                    value={GRADE_OPTIONS.includes(config.grade) ? config.grade : "Grade 3"}
+                    value={GRADE_OPTIONS.includes(config.grade) ? config.grade : ""}
                     onChange={(e) => setConfig({ ...config, grade: e.target.value })}
                     className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium"
                   >
+                    <option value="">Select Grade...</option>
                     {GRADE_OPTIONS.map((g) => (
                       <option key={g} value={g}>
                         {g}
@@ -764,6 +767,7 @@ export const CreateBookPage: React.FC = () => {
                   <input
                     type="text"
                     value={config.author}
+                    placeholder="Optional (e.g., MI WAY Academy)"
                     onChange={(e) => setConfig({ ...config, author: e.target.value, publisher: e.target.value })}
                     className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm"
                   />
@@ -867,10 +871,11 @@ export const CreateBookPage: React.FC = () => {
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1">Grade Level</label>
                   <select
-                    value={GRADE_OPTIONS.includes(config.grade) ? config.grade : "Grade 3"}
+                    value={GRADE_OPTIONS.includes(config.grade) ? config.grade : ""}
                     onChange={(e) => setConfig({ ...config, grade: e.target.value })}
                     className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"
                   >
+                    <option value="">Select Grade...</option>
                     {GRADE_OPTIONS.map((g) => (
                       <option key={g} value={g}>
                         {g}
@@ -1159,7 +1164,7 @@ export const CreateBookPage: React.FC = () => {
                                       type="number"
                                       min={6}
                                       max={48}
-                                      step={1}
+                                      step="any"
                                       value={cur.font_size ?? 12}
                                       onChange={(e) => updateTypoField(key, "font_size", Number(e.target.value) || 12)}
                                       className="w-full rounded border border-slate-300 px-1.5 py-1 text-[11px]"
@@ -1184,7 +1189,7 @@ export const CreateBookPage: React.FC = () => {
                                       type="number"
                                       min={1.0}
                                       max={2.5}
-                                      step={0.05}
+                                      step="any"
                                       value={cur.line_height ?? 1.4}
                                       onChange={(e) => updateTypoField(key, "line_height", Number(e.target.value) || 1.4)}
                                       className="w-full rounded border border-slate-300 px-1.5 py-1 text-[11px]"
@@ -1201,11 +1206,11 @@ export const CreateBookPage: React.FC = () => {
                                 <label className="block text-[10px] text-slate-500 mb-0.5">Card Title Emoji (px)</label>
                                 <input
                                   type="number"
-                                  min={12}
-                                  max={48}
+                                  min={16}
+                                  max={80}
                                   step={1}
-                                  value={(config as any).title_emoji_size ?? 24}
-                                  onChange={(e) => setConfig((prev) => ({ ...prev, title_emoji_size: Number(e.target.value) || 24 } as any))}
+                                  value={(config as any).title_emoji_size ?? 30}
+                                  onChange={(e) => setConfig((prev) => ({ ...prev, title_emoji_size: Number(e.target.value) || 30 } as any))}
                                   className="w-full rounded border border-slate-300 px-1.5 py-1 text-[11px]"
                                 />
                               </div>
@@ -1213,11 +1218,11 @@ export const CreateBookPage: React.FC = () => {
                                 <label className="block text-[10px] text-slate-500 mb-0.5">Body / Inline Emoji (px)</label>
                                 <input
                                   type="number"
-                                  min={12}
-                                  max={48}
+                                  min={16}
+                                  max={80}
                                   step={1}
-                                  value={(config as any).emoji_size ?? 20}
-                                  onChange={(e) => setConfig((prev) => ({ ...prev, emoji_size: Number(e.target.value) || 20 } as any))}
+                                  value={(config as any).emoji_size ?? 26}
+                                  onChange={(e) => setConfig((prev) => ({ ...prev, emoji_size: Number(e.target.value) || 26 } as any))}
                                   className="w-full rounded border border-slate-300 px-1.5 py-1 text-[11px]"
                                 />
                               </div>
@@ -1721,428 +1726,8 @@ export const CreateBookPage: React.FC = () => {
           </div>
         </div>
 
-            {/* Right Side: Fixed Non-Scrolling Book Page Preview */}
-            <div className="hidden lg:flex lg:w-1/2 lg:h-full flex-col items-center justify-center bg-slate-100/90 rounded-2xl border border-slate-200 p-6 overflow-hidden">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-3">
-                Live {config.page_size} {config.dimensions.orientation} Preview • {config.body_font_size ?? 11}pt base
-              </div>
-              <div
-                className="relative shadow-lg border border-slate-200 overflow-hidden flex flex-col justify-between transition-all duration-300"
-                style={{
-                  backgroundColor: config.page_bg_color || "#FFFFFF",
-                  aspectRatio: config.dimensions.orientation === "landscape" ? "297 / 210" : "210 / 297",
-                  height: config.dimensions.orientation === "landscape" ? "auto" : "100%",
-                  width: config.dimensions.orientation === "landscape" ? "100%" : "auto",
-                  maxHeight: "100%",
-                  maxWidth: "100%",
-                  padding: "7%",
-                  fontFamily: config.body_font,
-                  fontSize: `${Math.max(7, (config.body_font_size ?? 11) * 0.72)}pt`,
-                }}
-              >
-                {/* Selected Border SVG Overlay */}
-                {config.border_style !== "none" && (
-                  <svg
-                    viewBox={config.dimensions.orientation === "landscape" ? "0 0 297 210" : "0 0 210 297"}
-                    preserveAspectRatio="none"
-                    className="pointer-events-none absolute inset-0 w-full h-full"
-                  >
-                    {(() => {
-                      const W = config.dimensions.orientation === "landscape" ? 297 : 210;
-                      const H = config.dimensions.orientation === "landscape" ? 210 : 297;
-                      const bs = config.border_style || "classic_double";
-                      if (bs === "botanical_corners") {
-                        return (
-                          <>
-                            <rect x="8" y="8" width={W - 16} height={H - 16} rx="4" fill="none" stroke={config.primary_color} strokeWidth="0.8" opacity="0.35" />
-                            <path d="M 8 28 Q 8 8 28 8" fill="none" stroke={config.primary_color} strokeWidth="1.4" opacity="0.7" />
-                            <circle cx="14" cy="14" r="2.2" fill={config.secondary_color} opacity="0.8" />
-                            <path d={`M ${W - 8} 28 Q ${W - 8} 8 ${W - 28} 8`} fill="none" stroke={config.primary_color} strokeWidth="1.4" opacity="0.7" />
-                            <circle cx={W - 14} cy="14" r="2.2" fill={config.secondary_color} opacity="0.8" />
-                            <path d={`M 8 ${H - 28} Q 8 ${H - 8} 28 ${H - 8}`} fill="none" stroke={config.primary_color} strokeWidth="1.4" opacity="0.7" />
-                            <circle cx="14" cy={H - 14} r="2.2" fill={config.secondary_color} opacity="0.8" />
-                            <path d={`M ${W - 8} ${H - 28} Q ${W - 8} ${H - 8} ${W - 28} ${H - 8}`} fill="none" stroke={config.primary_color} strokeWidth="1.4" opacity="0.7" />
-                            <circle cx={W - 14} cy={H - 14} r="2.2" fill={config.secondary_color} opacity="0.8" />
-                          </>
-                        );
-                      }
-                      if (bs === "modern_editorial") {
-                        return (
-                          <>
-                            <rect x="8" y="8" width={W - 16} height={H - 16} fill="none" stroke={config.primary_color} strokeWidth="0.7" opacity="0.3" />
-                            <line x1="35" y1="8" x2={W - 35} y2="8" stroke={config.secondary_color} strokeWidth="2" opacity="0.75" />
-                            <line x1="35" y1={H - 8} x2={W - 35} y2={H - 8} stroke={config.secondary_color} strokeWidth="2" opacity="0.75" />
-                          </>
-                        );
-                      }
-                      if (bs === "storybook_ornate") {
-                        return (
-                          <>
-                            <rect x="8" y="8" width={W - 16} height={H - 16} rx="8" fill="none" stroke={config.primary_color} strokeWidth="0.9" opacity="0.4" />
-                            <rect x="12" y="12" width={W - 24} height={H - 24} rx="6" fill="none" stroke={config.secondary_color} strokeWidth="0.6" strokeDasharray="3,3" opacity="0.55" />
-                          </>
-                        );
-                      }
-                      if (bs === "art_deco") {
-                        return (
-                          <>
-                            <rect x="8" y="8" width={W - 16} height={H - 16} fill="none" stroke={config.primary_color} strokeWidth="0.8" opacity="0.4" />
-                            <rect x="12" y="12" width={W - 24} height={H - 24} fill="none" stroke={config.primary_color} strokeWidth="0.5" opacity="0.25" />
-                            <polygon points="14,9 18,13 14,17 10,13" fill={config.secondary_color} opacity="0.85" />
-                            <polygon points={`${W - 14},9 ${W - 10},13 ${W - 14},17 ${W - 18},13`} fill={config.secondary_color} opacity="0.85" />
-                          </>
-                        );
-                      }
-                      if (bs === "corner_brackets") {
-                        return (
-                          <>
-                            <rect x="8" y="8" width={W - 16} height={H - 16} fill="none" stroke={config.primary_color} strokeWidth="0.6" opacity="0.25" />
-                            <path d={`M 8 28 L 8 8 L 28 8 M ${W - 28} 8 L ${W - 8} 8 L ${W - 8} 28 M 8 ${H - 28} L 8 ${H - 8} L 28 ${H - 8} M ${W - 28} ${H - 8} L ${W - 8} ${H - 8} L ${W - 8} ${H - 28}`} fill="none" stroke={config.primary_color} strokeWidth="2.0" opacity="0.75" />
-                          </>
-                        );
-                      }
-                      if (bs === "top_bottom_rules") {
-                        return (
-                          <>
-                            <line x1="8" y1="8" x2={W - 8} y2="8" stroke={config.primary_color} strokeWidth="2.0" opacity="0.75" />
-                            <line x1="8" y1="12" x2={W - 8} y2="12" stroke={config.secondary_color} strokeWidth="0.8" opacity="0.65" />
-                            <line x1="8" y1={H - 8} x2={W - 8} y2={H - 8} stroke={config.primary_color} strokeWidth="2.0" opacity="0.75" />
-                            <line x1="8" y1={H - 12} x2={W - 8} y2={H - 12} stroke={config.secondary_color} strokeWidth="0.8" opacity="0.65" />
-                          </>
-                        );
-                      }
-                      if (bs === "classic_double") {
-                        return (
-                          <>
-                            <rect x="8" y="8" width={W - 16} height={H - 16} fill="none" stroke={config.primary_color} strokeWidth="1.4" opacity="0.5" />
-                            <rect x="12" y="12" width={W - 24} height={H - 24} fill="none" stroke={config.primary_color} strokeWidth="0.7" opacity="0.38" />
-                          </>
-                        );
-                      }
-                      if (bs === "swiss_editorial") {
-                        return (
-                          <>
-                            <rect x="8" y="8" width={W - 16} height={H - 16} fill="none" stroke={config.primary_color} strokeWidth="0.7" opacity="0.28" />
-                            <line x1="8" y1="8" x2="8" y2={H - 8} stroke={config.primary_color} strokeWidth="3.2" opacity="0.8" />
-                            <line x1="12" y1="8" x2="12" y2={H - 8} stroke={config.secondary_color} strokeWidth="1.0" opacity="0.7" />
-                          </>
-                        );
-                      }
-                      if (bs === "soft_pill") {
-                        return (
-                          <>
-                            <rect x="8" y="8" width={W - 16} height={H - 16} rx="22" fill="none" stroke={config.primary_color} strokeWidth="1.4" opacity="0.5" />
-                            <rect x="12" y="12" width={W - 24} height={H - 24} rx="18" fill="none" stroke={config.secondary_color} strokeWidth="0.8" opacity="0.4" />
-                          </>
-                        );
-                      }
-                      if (bs === "dashed_notebook") {
-                        return <rect x="8" y="8" width={W - 16} height={H - 16} rx="10" fill="none" stroke={config.primary_color} strokeWidth="1.3" strokeDasharray="6,4" opacity="0.6" />;
-                      }
-                      if (bs === "ribbon_spread") {
-                        return (
-                          <>
-                            <line x1="8" y1="8" x2={W - 8} y2="8" stroke={config.primary_color} strokeWidth="0.9" opacity="0.45" />
-                            <line x1="8" y1={H - 8} x2={W - 8} y2={H - 8} stroke={config.primary_color} strokeWidth="0.9" opacity="0.45" />
-                            <line x1={W - 8} y1="8" x2={W - 8} y2={H - 8} stroke={config.primary_color} strokeWidth="1.2" opacity="0.6" />
-                            <line x1="8" y1="8" x2="8" y2={H - 8} stroke={config.secondary_color} strokeWidth="0.8" strokeDasharray="3,3" opacity="0.5" />
-                            <polygon points={`${W - 32},7 ${W - 7},7 ${W - 7},32 ${W - 14},25 ${W - 14},14 ${W - 25},14`} fill={config.primary_color} opacity="0.9" />
-                            <polygon points={`${W - 25},10 ${W - 10},10 ${W - 10},25 ${W - 14},21 ${W - 14},14 ${W - 21},14`} fill={config.secondary_color} opacity="0.85" />
-                            <polygon points={`${W - 32},${H - 7} ${W - 7},${H - 7} ${W - 7},${H - 32} ${W - 14},${H - 25} ${W - 14},${H - 14} ${W - 25},${H - 14}`} fill={config.primary_color} opacity="0.9" />
-                            <polygon points={`${W - 25},${H - 10} ${W - 10},${H - 10} ${W - 10},${H - 25} ${W - 14},${H - 21} ${W - 14},${H - 14} ${W - 21},${H - 14}`} fill={config.secondary_color} opacity="0.85" />
-                            <polygon points={`7,${H / 2 - 12} 12,${H / 2} 7,${H / 2 + 12}`} fill={config.secondary_color} opacity="0.75" />
-                          </>
-                        );
-                      }
-                      if (bs === "prism_corners") {
-                        return (
-                          <>
-                            <rect x="8" y="8" width={W - 16} height={H - 16} fill="none" stroke={config.primary_color} strokeWidth="0.6" opacity="0.28" />
-                            {[
-                              [8, 8, 1, 1],
-                              [W - 8, 8, -1, 1],
-                              [8, H - 8, 1, -1],
-                              [W - 8, H - 8, -1, -1],
-                            ].map(([tx, ty, sx, sy], idx) => (
-                              <g key={idx} transform={`translate(${tx},${ty}) scale(${sx},${sy})`}>
-                                <polygon points="0,0 22,0 12,7 7,12 0,22" fill={config.primary_color} opacity="0.85" />
-                                <polygon points="0,0 14,0 0,14" fill={config.secondary_color} opacity="0.82" />
-                                <polygon points="9,9 17,9 9,17" fill={config.primary_color} opacity="0.35" />
-                                <rect x="23" y="1" width="7" height="2.5" fill={config.secondary_color} opacity="0.78" />
-                                <rect x="1" y="23" width="2.5" height="7" fill={config.secondary_color} opacity="0.78" />
-                              </g>
-                            ))}
-                          </>
-                        );
-                      }
-                      if (bs === "gallery_spread") {
-                        return (
-                          <>
-                            <line x1="16" y1="8" x2={W - 8} y2="8" stroke={config.primary_color} strokeWidth="0.9" opacity="0.48" />
-                            <line x1="16" y1={H - 8} x2={W - 8} y2={H - 8} stroke={config.primary_color} strokeWidth="0.9" opacity="0.48" />
-                            <line x1={W - 8} y1="8" x2={W - 8} y2={H - 8} stroke={config.primary_color} strokeWidth="1.2" opacity="0.58" />
-                            <rect x="6" y="6" width="12" height="4" fill={config.secondary_color} opacity="0.85" />
-                            <rect x="6" y={H - 10} width="12" height="4" fill={config.secondary_color} opacity="0.85" />
-                            <path d={`M ${W - 28} 8 L ${W - 8} 8 L ${W - 8} 28 L ${W - 13} 28 L ${W - 13} 13 L ${W - 28} 13 Z`} fill={config.primary_color} opacity="0.88" />
-                            <rect x={W - 19} y="16" width="4" height="4" fill={config.secondary_color} opacity="0.9" />
-                            <path d={`M ${W - 28} ${H - 8} L ${W - 8} ${H - 8} L ${W - 8} ${H - 28} L ${W - 13} ${H - 28} L ${W - 13} ${H - 13} L ${W - 28} ${H - 13} Z`} fill={config.primary_color} opacity="0.88" />
-                            <rect x={W - 19} y={H - 20} width="4" height="4" fill={config.secondary_color} opacity="0.9" />
-                          </>
-                        );
-                      }
-                      if (bs === "gradient_edge") {
-                        return (
-                          <>
-                            <defs>
-                              <linearGradient id="prevGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                                <stop offset="0%" stopColor={config.primary_color} stopOpacity="0.7" />
-                                <stop offset="100%" stopColor={config.secondary_color} stopOpacity="0.7" />
-                              </linearGradient>
-                            </defs>
-                            <rect x="8" y="8" width={W - 16} height={H - 16} rx="12" fill="none" stroke="url(#prevGrad)" strokeWidth="2.0" />
-                          </>
-                        );
-                      }
-                      return <rect x="8" y="8" width={W - 16} height={H - 16} rx="4" fill="none" stroke={config.primary_color} strokeWidth="0.8" opacity="0.4" />;
-                    })()}
-                  </svg>
-                )}
-
-                {/* Draggable Academy Logo Overlay in Live Preview */}
-                {(() => {
-                  const pos = config.logo?.mode === "manual" ? config.logo.position : "top_right";
-                  const posCls =
-                    pos === "top_left"
-                      ? "top-[6%] left-[6%]"
-                      : pos === "bottom_left"
-                      ? "bottom-[6%] left-[6%]"
-                      : pos === "bottom_right"
-                      ? "bottom-[6%] right-[6%]"
-                      : "top-[6%] right-[6%]";
-                  const ox = config.logo?.offset_x_mm ?? 0;
-                  const oy = config.logo?.offset_y_mm ?? 0;
-                  return (
-                    <div
-                      title="Drag to move MI WAY logo away from border corners"
-                      onPointerDown={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        const startX = e.clientX;
-                        const startY = e.clientY;
-                        const origOx = ox;
-                        const origOy = oy;
-                        const parentRect = e.currentTarget.parentElement?.getBoundingClientRect();
-                        const mmPerPx = parentRect && parentRect.width > 0 ? 210 / parentRect.width : 0.8;
-
-                        const onMove = (ev: PointerEvent) => {
-                          const nextOx = Math.round((origOx + (ev.clientX - startX) * mmPerPx) * 10) / 10;
-                          const nextOy = Math.round((origOy + (ev.clientY - startY) * mmPerPx) * 10) / 10;
-                          setConfig((prev) => ({
-                            ...prev,
-                            logo: {
-                              ...(prev.logo || {
-                                enabled: true,
-                                mode: "auto",
-                                position: "top_right",
-                                show_on_cover: true,
-                                show_on_interior: true,
-                                height_mm: 10.5,
-                              }),
-                              offset_x_mm: nextOx,
-                              offset_y_mm: nextOy,
-                            },
-                          }));
-                        };
-
-                        const onUp = () => {
-                          window.removeEventListener("pointermove", onMove);
-                          window.removeEventListener("pointerup", onUp);
-                        };
-
-                        window.addEventListener("pointermove", onMove);
-                        window.addEventListener("pointerup", onUp);
-                      }}
-                      style={{ transform: `translate(${ox * 1.25}px, ${oy * 1.25}px)`, touchAction: "none" }}
-                      className={`absolute ${posCls} z-20 cursor-grab active:cursor-grabbing select-none bg-white/90 rounded px-1 py-0.5 ring-1 ring-slate-300/80 hover:ring-indigo-500`}
-                    >
-                      <img
-                        src={logoPreviewUrl}
-                        alt="Academy Logo"
-                        draggable={false}
-                        className="h-4 w-auto object-contain pointer-events-none"
-                      />
-                    </div>
-                  );
-                })()}
-
-                {/* Dynamic 2-Column Workbook Header */}
-                <div
-                  className="relative z-10 flex items-start justify-between gap-2 pb-1.5 mb-2 mt-2"
-                  style={{ borderBottom: `2px solid ${config.primary_color}` }}
-                >
-                  <div className="min-w-0 flex-1">
-                    <span
-                      className="inline-block px-2 py-0.5 rounded-full text-[7px] font-bold uppercase tracking-wider text-white mb-0.5"
-                      style={{ backgroundColor: config.primary_color }}
-                    >
-                      {config.subject || "Lesson"}
-                    </span>
-                    <div
-                      style={{
-                        fontFamily: config.typography?.chapter_title?.font_family || config.heading_font,
-                        fontSize: `${((config.typography?.chapter_title?.font_size ?? 22) * 0.72).toFixed(1)}pt`,
-                        fontWeight: config.typography?.chapter_title?.font_weight || config.heading_font_weight || "bold",
-                        color: config.primary_color,
-                        lineHeight: config.typography?.chapter_title?.line_height ?? 1.15,
-                      }}
-                    >
-                      {config.title === "Auto-Extracted Book" ? "Understanding the Core Idea" : config.title}
-                    </div>
-                  </div>
-                </div>
-
-                {/* 3 Realistic White Left-Bordered Cards Preview */}
-                <div className="relative z-10 flex-1 space-y-2 overflow-hidden">
-                  {[
-                    {
-                      title: "1. Read & Explore",
-                      emoji: "📖",
-                      body: "A well-designed workbook page balances clear typography, pure white shadowed cards, and generous margins.",
-                    },
-                    {
-                      title: "2. Circle the Answer",
-                      emoji: "🍎",
-                      body: "Look at the picture and circle the correct word:  a  /  an  apple.",
-                    },
-                    {
-                      title: "3. Write & Practice",
-                      emoji: "✏️",
-                      body: "Write one short sentence using your new word on the line below.",
-                    },
-                  ].map((card, idx) => {
-                    const cs = (config as any).card_style || "left_accent";
-                    const accent = idx === 1 ? config.secondary_color : config.primary_color;
-                    const cardBoxStyle: React.CSSProperties =
-                      cs === "full_border"
-                        ? { border: `2px solid ${accent}`, backgroundColor: "#FFFFFF", boxShadow: "0 2px 6px rgba(15, 23, 42, 0.06)" }
-                        : cs === "top_bar"
-                        ? { borderTop: `4px solid ${accent}`, border: `1px solid #E2E8F0`, borderTopWidth: "4px", borderTopColor: accent, backgroundColor: "#FFFFFF", boxShadow: "0 2px 8px rgba(15, 23, 42, 0.08)" }
-                        : cs === "soft_tint"
-                        ? { border: `1.5px solid ${accent}40`, backgroundColor: `${accent}12` }
-                        : cs === "dashed"
-                        ? { border: `2px dashed ${accent}`, backgroundColor: "#FFFFFF" }
-                        : { borderLeft: `4px solid ${accent}`, backgroundColor: "#FFFFFF", boxShadow: "0 3px 10px rgba(15, 23, 42, 0.12), 0 1px 3px rgba(15, 23, 42, 0.06)" };
-                    return (
-                    <div
-                      key={card.title}
-                      className="rounded-xl p-2"
-                      style={cardBoxStyle}
-                    >
-                      <div
-                        className="flex items-center justify-between gap-2"
-                        style={{
-                          fontFamily: config.typography?.section_heading?.font_family || config.heading_font,
-                          fontSize: `${((config.typography?.section_heading?.font_size ?? 16) * 0.72).toFixed(1)}pt`,
-                          fontWeight: config.typography?.section_heading?.font_weight || config.heading_font_weight || "bold",
-                          color: "#0F172A",
-                          lineHeight: config.typography?.section_heading?.line_height ?? 1.25,
-                        }}
-                      >
-                        <span className="flex items-center gap-1.5">
-                          {(() => {
-                            const actStyle = (config as any).activity_number_style || "circle";
-                            const num = idx + 1;
-                            if (actStyle === "bold") {
-                              return <span style={{ color: config.primary_color, fontWeight: 800 }}>{num}.</span>;
-                            }
-                            return (
-                              <span
-                                className="inline-flex items-center justify-center text-white font-bold shrink-0"
-                                style={{
-                                  width: "16px",
-                                  height: "16px",
-                                  fontSize: "9px",
-                                  borderRadius: actStyle === "square" ? "5px" : "9999px",
-                                  backgroundColor: idx === 1 ? config.secondary_color : config.primary_color,
-                                  border: actStyle === "square" ? "1.5px solid #1E1B4B" : undefined,
-                                  boxShadow: actStyle === "square" ? "0 2px 0 #1E1B4B" : undefined,
-                                }}
-                              >
-                                {num}
-                              </span>
-                            );
-                          })()}
-                          <span>{card.title.replace(/^\d+\.\s*/, "")}</span>
-                        </span>
-                        <span
-                          style={{
-                            fontSize: `${(((config as any).title_emoji_size ?? 24) * 0.72).toFixed(1)}px`,
-                            lineHeight: 1,
-                          }}
-                        >
-                          {card.emoji}
-                        </span>
-                      </div>
-                      <p
-                        className="text-slate-700 mt-0.5"
-                        style={{
-                          fontFamily: config.typography?.paragraph?.font_family || config.body_font,
-                          fontWeight: config.typography?.paragraph?.font_weight || config.body_font_weight || "normal",
-                          fontSize: `${((config.typography?.paragraph?.font_size ?? 13) * 0.72).toFixed(1)}pt`,
-                          lineHeight: config.typography?.paragraph?.line_height ?? 1.45,
-                        }}
-                      >
-                        {idx === 1 ? (
-                          <>
-                            Look at the picture and circle the correct word:{" "}
-                            <span style={{ fontSize: `${(((config as any).emoji_size ?? 20) * 0.72).toFixed(1)}px`, verticalAlign: "-0.15em" }}>🍎</span>{" "}
-                            a / an apple.
-                          </>
-                        ) : (
-                          card.body
-                        )}
-                      </p>
-                    </div>
-                    );
-                  })}
-                </div>
-
-                {/* Page Footer */}
-                <div
-                  className="relative z-10 flex items-center justify-between pt-1.5 mt-2 border-t border-slate-300 text-slate-500"
-                  style={{
-                    fontFamily: config.typography?.footer?.font_family || config.body_font,
-                    fontWeight: config.typography?.footer?.font_weight || "bold",
-                    fontSize: `${((config.typography?.footer?.font_size ?? 9) * 0.72).toFixed(1)}pt`,
-                    lineHeight: config.typography?.footer?.line_height ?? 1.3,
-                  }}
-                >
-                  <span>{config.author || "MI WAY Academy • Grade 1"}</span>
-                  {(() => {
-                    const pgStyle = (config as any).page_number_style || "circle";
-                    if (pgStyle === "bold") {
-                      return <span style={{ fontWeight: 800, color: config.primary_color }}>1</span>;
-                    }
-                    return (
-                      <span
-                        className="inline-flex items-center justify-center text-white font-bold"
-                        style={{
-                          width: "16px",
-                          height: "16px",
-                          fontSize: "8.5px",
-                          borderRadius: pgStyle === "square" ? "5px" : "9999px",
-                          backgroundColor: config.primary_color,
-                          border: pgStyle === "square" ? "1.5px solid #1E1B4B" : undefined,
-                          boxShadow: pgStyle === "square" ? "0 2px 0 #1E1B4B" : undefined,
-                        }}
-                      >
-                        1
-                      </span>
-                    );
-                  })()}
-                </div>
-              </div>
-            </div>
+            {/* Right Side: Exact Backend-Rendered A4 PDF Replica Preview */}
+            <LiveReplicaPreview config={config} />
           </div>
           </div>
         )}

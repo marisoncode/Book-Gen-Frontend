@@ -87,27 +87,10 @@ export const BookWorkflowPage: React.FC<{ bookId?: string }> = ({ bookId: propBo
   const [outline, setOutline] = useState<BookOutline | null>(null);
   const [pages, setPages] = useState<PageData[]>([]);
   const [genJob, setGenJob] = useState<JobInfo | null>(null);
-  const [exportJob, setExportJob] = useState<JobInfo | null>(null);
   const [validation, setValidation] = useState<ValidationReport | null>(null);
   const [qaReport, setQaReport] = useState<PreflightReport | null>(null);
   const [qaBusy, setQaBusy] = useState(false);
   const [qaFixLogs, setQaFixLogs] = useState<string[]>([]);
-  const [bridgeStatus, setBridgeStatus] = useState<{
-    bridge_online: boolean;
-    illustrator_installed: boolean;
-    illustrator_running: boolean;
-    illustrator_path?: string | null;
-    message?: string;
-  } | null>(null);
-  const [indesignStatus, setIndesignStatus] = useState<{
-    bridge_online: boolean;
-    indesign_installed: boolean;
-    indesign_running: boolean;
-    indesign_path?: string | null;
-    message?: string;
-  } | null>(null);
-  const [inddJob, setInddJob] = useState<JobInfo | null>(null);
-  const [outlineText, setOutlineText] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [previewIdx, setPreviewIdx] = useState(0);
@@ -141,18 +124,13 @@ export const BookWorkflowPage: React.FC<{ bookId?: string }> = ({ bookId: propBo
     loadAll();
   }, [loadAll]);
 
-  // If refreshed directly on ?stage=publish, load validation & bridge status automatically
+  // If refreshed directly on ?stage=publish, load validation status automatically
   useEffect(() => {
     if (!bookId || stage !== "publish") return;
-    Promise.all([
-      api.validateBook(bookId),
-      api.illustratorStatus(),
-      api.indesignStatus(),
-    ])
-      .then(([val, bridge, indd]) => {
+    api
+      .validateBook(bookId)
+      .then((val) => {
         setValidation(val);
-        setBridgeStatus(bridge);
-        setIndesignStatus(indd);
       })
       .catch(() => {});
   }, [bookId, stage]);
@@ -233,26 +211,6 @@ export const BookWorkflowPage: React.FC<{ bookId?: string }> = ({ bookId: propBo
     }
   }, [genJob?.job_id, genJob?.status, loadAll]);
 
-  // Poll export job (Illustrator)
-  useEffect(() => {
-    if (!exportJob || exportJob.status === "completed" || exportJob.status === "failed") return;
-    const t = setInterval(async () => {
-      try {
-        const updated = await api.getJob(exportJob.job_id);
-        setExportJob(updated);
-        if (updated.status === "completed") {
-          await loadAll();
-        }
-      } catch {
-        clearInterval(t);
-        setExportJob((prev) =>
-          prev ? { ...prev, status: "failed", error: "Job lost after server restart. Please retry." } : null
-        );
-      }
-    }, 1200);
-    return () => clearInterval(t);
-  }, [exportJob, loadAll]);
-
   // Save inline edits from the page preview iframe
   useEffect(() => {
     const onMsg = async (ev: MessageEvent) => {
@@ -276,26 +234,6 @@ export const BookWorkflowPage: React.FC<{ bookId?: string }> = ({ bookId: propBo
     window.addEventListener("message", onMsg);
     return () => window.removeEventListener("message", onMsg);
   }, [book, pages]);
-
-  // Poll InDesign export job
-  useEffect(() => {
-    if (!inddJob || inddJob.status === "completed" || inddJob.status === "failed") return;
-    const t = setInterval(async () => {
-      try {
-        const updated = await api.getJob(inddJob.job_id);
-        setInddJob(updated);
-        if (updated.status === "completed") {
-          await loadAll();
-        }
-      } catch {
-        clearInterval(t);
-        setInddJob((prev) =>
-          prev ? { ...prev, status: "failed", error: "Job lost after server restart. Please retry." } : null
-        );
-      }
-    }, 1200);
-    return () => clearInterval(t);
-  }, [inddJob, loadAll]);
 
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!bookId || !e.target.files?.length) return;
@@ -374,16 +312,12 @@ export const BookWorkflowPage: React.FC<{ bookId?: string }> = ({ bookId: propBo
     setBusy(true);
     setError(null);
     try {
-      const [val, qa, bridge, indd] = await Promise.all([
+      const [val, qa] = await Promise.all([
         api.validateBook(bookId),
         api.getBookQA(bookId),
-        api.illustratorStatus(),
-        api.indesignStatus(),
       ]);
       setValidation(val);
       setQaReport(qa);
-      setBridgeStatus(bridge);
-      setIndesignStatus(indd);
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -417,28 +351,6 @@ export const BookWorkflowPage: React.FC<{ bookId?: string }> = ({ bookId: propBo
       setError((err as Error).message);
     } finally {
       setQaBusy(false);
-    }
-  };
-
-  const handleStartExport = async () => {
-    if (!bookId) return;
-    setError(null);
-    try {
-      const job = await api.exportToIllustrator(bookId, outlineText);
-      setExportJob(job);
-    } catch (err) {
-      setError((err as Error).message);
-    }
-  };
-
-  const handleStartIndesignExport = async () => {
-    if (!bookId) return;
-    setError(null);
-    try {
-      const job = await api.exportToInDesign(bookId);
-      setInddJob(job);
-    } catch (err) {
-      setError((err as Error).message);
     }
   };
 
@@ -883,183 +795,9 @@ export const BookWorkflowPage: React.FC<{ bookId?: string }> = ({ bookId: propBo
             </button>
           </div>
 
-          {/* 4 Export Format Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5">
-            {/* Card 1: Adobe InDesign (.indd) */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-6 flex flex-col justify-between space-y-5 shadow-xs">
-              <div className="space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold">
-                    .INDD
-                  </span>
-                  <span
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold ${
-                      indesignStatus?.bridge_online && indesignStatus?.indesign_installed
-                        ? "bg-emerald-100 text-emerald-800"
-                        : "bg-amber-100 text-amber-800"
-                    }`}
-                  >
-                    <span
-                      className={`w-1.5 h-1.5 rounded-full ${
-                        indesignStatus?.bridge_online && indesignStatus?.indesign_installed
-                          ? "bg-emerald-500"
-                          : "bg-amber-500"
-                      }`}
-                    />
-                    {indesignStatus?.bridge_online
-                      ? indesignStatus.indesign_installed
-                        ? "InDesign Ready"
-                        : "InDesign Missing"
-                      : "Bridge Offline"}
-                  </span>
-                </div>
-
-                <div>
-                  <h3 className="font-bold text-slate-900 text-base">
-                    Adobe InDesign <span className="text-[11px] font-medium text-slate-400">(Optional / Deprecated)</span>
-                  </h3>
-                  <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                    Multi-page book with editable text frames, Master Page unique border, auto page numbering, and overflow protection.
-                  </p>
-                </div>
-              </div>
-
-              <div className="space-y-3 pt-2 border-t border-slate-100">
-                <button
-                  onClick={handleStartIndesignExport}
-                  disabled={
-                    (validation ? !validation.passed : false) ||
-                    inddJob?.status === "running" ||
-                    inddJob?.status === "pending"
-                  }
-                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold disabled:opacity-50 transition-colors"
-                >
-                  <Sparkles className="w-4 h-4" />
-                  {inddJob?.status === "running" ? "Exporting .indd..." : "Export Native .indd"}
-                </button>
-
-                {inddJob && (
-                  <div className="p-3 rounded-xl bg-indigo-50/60 border border-indigo-200/80 space-y-2 text-xs">
-                    <div className="flex items-center justify-between font-semibold text-indigo-950">
-                      <span className="capitalize">{inddJob.status}</span>
-                      <span>{inddJob.progress_percent}%</span>
-                    </div>
-                    <div className="w-full h-1.5 rounded-full bg-indigo-100 overflow-hidden">
-                      <div
-                        className="h-full bg-indigo-600 transition-all"
-                        style={{ width: `${inddJob.progress_percent}%` }}
-                      />
-                    </div>
-                    <div className="text-slate-600">{inddJob.message}</div>
-                    {inddJob.error && (
-                      <div className="p-2 rounded-lg bg-rose-50 text-rose-800">{inddJob.error}</div>
-                    )}
-                    {inddJob.status === "completed" && (
-                      <a
-                        href={api.downloadInddUrl(book.book_id)}
-                        className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white font-semibold"
-                      >
-                        <Download className="w-3.5 h-3.5" /> Download book.indd
-                      </a>
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Card 2: Adobe Illustrator (.ai) */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-6 flex flex-col justify-between space-y-5 shadow-xs">
-              <div className="space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 text-xs font-bold">
-                    .AI
-                  </span>
-                  <span
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold ${
-                      bridgeStatus?.bridge_online && bridgeStatus?.illustrator_installed
-                        ? "bg-emerald-100 text-emerald-800"
-                        : "bg-amber-100 text-amber-800"
-                    }`}
-                  >
-                    <span
-                      className={`w-1.5 h-1.5 rounded-full ${
-                        bridgeStatus?.bridge_online && bridgeStatus?.illustrator_installed
-                          ? "bg-emerald-500"
-                          : "bg-amber-500"
-                      }`}
-                    />
-                    {bridgeStatus?.bridge_online
-                      ? bridgeStatus.illustrator_installed
-                        ? "Illustrator Ready"
-                        : "Illustrator Missing"
-                      : "Bridge Offline"}
-                  </span>
-                </div>
-
-                <div>
-                  <h3 className="font-bold text-slate-900 text-base">
-                    Adobe Illustrator <span className="text-[11px] font-medium text-slate-400">(Optional / Deprecated)</span>
-                  </h3>
-                  <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                    Multi-artboard native .ai document with organized vector layers, illustrations, and editable text.
-                  </p>
-                </div>
-
-                <label className="flex items-start gap-2 text-xs text-slate-600 pt-1">
-                  <input
-                    type="checkbox"
-                    checked={outlineText}
-                    onChange={(e) => setOutlineText(e.target.checked)}
-                    className="mt-0.5"
-                  />
-                  <span>Convert text to outlines (disables text editing)</span>
-                </label>
-              </div>
-
-              <div className="space-y-3 pt-2 border-t border-slate-100">
-                <button
-                  onClick={handleStartExport}
-                  disabled={
-                    (validation ? !validation.passed : false) ||
-                    exportJob?.status === "running" ||
-                    exportJob?.status === "pending"
-                  }
-                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold disabled:opacity-50 transition-colors"
-                >
-                  <Sparkles className="w-4 h-4" />
-                  {exportJob?.status === "running" ? "Exporting .ai..." : "Export Native .ai"}
-                </button>
-
-                {exportJob && (
-                  <div className="p-3 rounded-xl bg-emerald-50/60 border border-emerald-200/80 space-y-2 text-xs">
-                    <div className="flex items-center justify-between font-semibold text-emerald-950">
-                      <span className="capitalize">{exportJob.status}</span>
-                      <span>{exportJob.progress_percent}%</span>
-                    </div>
-                    <div className="w-full h-1.5 rounded-full bg-emerald-100 overflow-hidden">
-                      <div
-                        className="h-full bg-emerald-600 transition-all"
-                        style={{ width: `${exportJob.progress_percent}%` }}
-                      />
-                    </div>
-                    <div className="text-slate-600">{exportJob.message}</div>
-                    {exportJob.error && (
-                      <div className="p-2 rounded-lg bg-rose-50 text-rose-800">{exportJob.error}</div>
-                    )}
-                    {exportJob.status === "completed" && (
-                      <a
-                        href={api.downloadAiUrl(book.book_id)}
-                        className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold"
-                      >
-                        <Download className="w-3.5 h-3.5" /> Download book.ai
-                      </a>
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Card 3: Print-Ready PDF (.pdf) */}
+          {/* Export Format Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {/* Print-Ready PDF (.pdf) */}
             <div className="bg-white rounded-2xl border border-slate-200 p-6 flex flex-col justify-between space-y-5 shadow-xs">
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2">

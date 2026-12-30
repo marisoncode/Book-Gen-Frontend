@@ -206,35 +206,14 @@ export const api = {
   fixBookQA: (bookId: string) =>
     request<QAFixResponse>(`/books/${bookId}/qa/fix`, { method: "POST" }),
 
-  illustratorStatus: () =>
-    request<{
-      bridge_online: boolean;
-      illustrator_installed: boolean;
-      illustrator_running: boolean;
-      illustrator_path?: string | null;
-      message?: string;
-    }>("/illustrator/status"),
-  exportToIllustrator: (bookId: string, outlineText: boolean = false) =>
-    request<JobInfo>(`/illustrator/books/${bookId}/export`, {
+  previewHtml: (config: BookConfig) =>
+    request<{ html: string }>("/exports/preview-html", {
       method: "POST",
-      body: JSON.stringify({ outline_text: outlineText }),
+      body: JSON.stringify({ config }),
     }),
-  downloadAiUrl: (bookId: string) => `${API_BASE}/illustrator/books/${bookId}/download/ai`,
-  downloadPdfUrl: (bookId: string) => `${API_BASE}/illustrator/books/${bookId}/download/pdf`,
+  downloadPdfUrl: (bookId: string) => `${API_BASE}/exports/books/${bookId}/download/pdf`,
   downloadSvgPackageUrl: (bookId: string) =>
-    `${API_BASE}/illustrator/books/${bookId}/download/svg-package`,
-
-  indesignStatus: () =>
-    request<{
-      bridge_online: boolean;
-      indesign_installed: boolean;
-      indesign_running: boolean;
-      indesign_path?: string | null;
-      message?: string;
-    }>("/indesign/status"),
-  exportToInDesign: (bookId: string) =>
-    request<JobInfo>(`/indesign/books/${bookId}/export`, { method: "POST" }),
-  downloadInddUrl: (bookId: string) => `${API_BASE}/indesign/books/${bookId}/download/indd`,
+    `${API_BASE}/exports/books/${bookId}/download/svg-package`,
 
   getBlueprint: (bookId: string) => request<any>(`/books/${bookId}/blueprint`),
   saveBlueprint: (bookId: string, blueprint: any) =>

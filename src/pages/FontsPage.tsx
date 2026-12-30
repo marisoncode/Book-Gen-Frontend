@@ -13,7 +13,7 @@ export const FontsPage: React.FC = () => {
       <div>
         <h1 className="text-2xl font-bold text-slate-900">Font Library</h1>
         <p className="text-sm text-slate-500 mt-1">
-          Legally distributable and Windows/Illustrator-safe typefaces for educational publishing.
+          Legally distributable and print-ready typefaces for educational publishing.
         </p>
       </div>
 
@@ -29,7 +29,7 @@ export const FontsPage: React.FC = () => {
               </div>
             </div>
             <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800">
-              Illustrator Safe: {f.illustrator_safe}
+              Print Safe: {f.print_safe || "Yes"}
             </span>
           </div>
         ))}

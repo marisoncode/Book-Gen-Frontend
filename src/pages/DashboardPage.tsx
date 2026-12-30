@@ -74,7 +74,7 @@ export const DashboardPage: React.FC = () => {
             AI Educational Book Studio
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Transform prompts, scripts, or documents into print-ready PDFs &amp; editable Adobe Illustrator books.
+            Transform prompts, scripts, or documents into print-ready PDFs &amp; SVG book packages.
           </p>
         </div>
 
