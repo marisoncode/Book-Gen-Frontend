@@ -1338,6 +1338,37 @@ export const CreateBookPage: React.FC = () => {
                                   })}
                                 </div>
                               </div>
+                              <div className="sm:col-span-3 pt-1">
+                                <label className="block text-[10px] text-slate-500 mb-1">Header Strip Motif (Auto matches each subject / book)</label>
+                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                                  {([
+                                    { id: "auto", label: "Auto (By Book)" },
+                                    { id: "pencil", label: "Pencil" },
+                                    { id: "ruler", label: "Ruler" },
+                                    { id: "abacus", label: "Abacus" },
+                                    { id: "leaf_vine", label: "Leaf Vine" },
+                                    { id: "scroll_ribbon", label: "Scroll Ribbon" },
+                                    { id: "logic_blocks", label: "Logic Blocks" },
+                                    { id: "none", label: "None" },
+                                  ] as const).map((opt) => {
+                                    const active = ((config as any).header_strip_style || "auto") === opt.id;
+                                    return (
+                                      <button
+                                        key={opt.id}
+                                        type="button"
+                                        onClick={() => setConfig((prev) => ({ ...prev, header_strip_style: opt.id } as any))}
+                                        className={`px-2 py-1.5 rounded-lg border text-[11px] font-medium transition ${
+                                          active
+                                            ? "border-indigo-500 bg-indigo-50 text-indigo-700"
+                                            : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                                        }`}
+                                      >
+                                        {opt.label}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              </div>
                             </div>
                           </div>
                         </div>
@@ -1372,7 +1403,7 @@ export const CreateBookPage: React.FC = () => {
                     </div>
                     <div>
                       <div className="text-xs font-semibold text-slate-800">Default Academy Emblem</div>
-                      <div className="text-[11px] text-slate-500">Placed consistently without overlapping borders or text</div>
+                      <div className="text-[11px] text-slate-500">Integrated cleanly inside the footer space by default — no wasted margin or overlap</div>
                     </div>
                   </div>
                   <select
@@ -1380,25 +1411,26 @@ export const CreateBookPage: React.FC = () => {
                     onChange={(e) =>
                       setConfig((prev) => ({
                         ...prev,
-                        logo: { ...(prev.logo || { enabled: true, mode: "auto", position: "top_right", show_on_cover: true, show_on_interior: true }), mode: e.target.value as "auto" | "manual" },
+                        logo: { ...(prev.logo || { enabled: true, mode: "auto", position: "footer", show_on_cover: true, show_on_interior: true }), mode: e.target.value as "auto" | "manual" },
                       }))
                     }
                     className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white font-medium"
                   >
-                    <option value="auto">Automatic Corner</option>
+                    <option value="auto">In Footer (Recommended)</option>
                     <option value="manual">Manual Position</option>
                   </select>
                 </div>
 
                 {config.logo?.mode === "manual" && (
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
                     {([
+                      { id: "footer", label: "In Footer" },
                       { id: "top_left", label: "Top Left" },
                       { id: "top_right", label: "Top Right" },
                       { id: "bottom_left", label: "Bottom Left" },
                       { id: "bottom_right", label: "Bottom Right" },
                     ] as Array<{ id: LogoCorner; label: string }>).map((pos) => {
-                      const active = (config.logo?.position || "top_right") === pos.id;
+                      const active = (config.logo?.position || "footer") === pos.id;
                       return (
                         <button
                           key={pos.id}

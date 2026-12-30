@@ -20,7 +20,7 @@ export interface PageDimensions {
   margin_outer_mm: number;
 }
 
-export type LogoCorner = "top_left" | "top_right" | "bottom_left" | "bottom_right";
+export type LogoCorner = "footer" | "top_left" | "top_right" | "bottom_left" | "bottom_right";
 
 export interface LogoSettings {
   enabled: boolean;
@@ -106,6 +106,7 @@ export interface BookConfig {
   image_shape?: string;
   text_alignment?: string;
   layout_preference?: string;
+  header_strip_style?: string;
   typography?: TypographySettings;
   logo?: LogoSettings;
 }

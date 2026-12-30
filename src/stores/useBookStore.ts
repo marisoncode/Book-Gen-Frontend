@@ -112,15 +112,16 @@ export const defaultBookConfig = (): BookConfig => ({
   image_shape: "rounded",
   text_alignment: "left",
   layout_preference: "auto",
+  header_strip_style: "auto",
   typography: createDefaultTypography("Grade 3", "Nunito", "Nunito"),
   logo: {
     enabled: true,
     mode: "auto",
-    position: "top_right",
+    position: "footer",
     show_on_cover: true,
     show_on_interior: true,
     custom_logo_path: "",
-    height_mm: 10.5,
+    height_mm: 9.0,
   },
 });
 
