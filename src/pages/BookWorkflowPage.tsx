@@ -3,13 +3,11 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import {
   AlertTriangle,
   ArrowLeft,
-  ArrowRight,
   BookOpen,
   CheckCircle2,
   Download,
   Edit3,
   FileText,
-  Layers,
   Play,
   RefreshCw,
   ShieldCheck,
@@ -20,7 +18,6 @@ import {
 import { api, API_BASE } from "../services/api";
 import { PageEditor } from "../features/book-editor/PageEditor";
 import type {
-  BookOutline,
   BookProject,
   JobInfo,
   PageData,
@@ -81,10 +78,7 @@ export const BookWorkflowPage: React.FC<{ bookId?: string }> = ({ bookId: propBo
     },
     [setSearchParams]
   );
-  const [showOutlineDetails, setShowOutlineDetails] = useState(false);
-
   const [book, setBook] = useState<BookProject | null>(null);
-  const [outline, setOutline] = useState<BookOutline | null>(null);
   const [pages, setPages] = useState<PageData[]>([]);
   const [genJob, setGenJob] = useState<JobInfo | null>(null);
   const [validation, setValidation] = useState<ValidationReport | null>(null);
@@ -101,11 +95,6 @@ export const BookWorkflowPage: React.FC<{ bookId?: string }> = ({ bookId: propBo
     try {
       const b = await api.getBook(bookId);
       setBook(b);
-      try {
-        setOutline((await api.getOutline(bookId)) ?? null);
-      } catch {
-        setOutline(null);
-      }
       try {
         const loadedPages = await api.listPages(bookId);
         setPages(loadedPages);
@@ -251,49 +240,6 @@ export const BookWorkflowPage: React.FC<{ bookId?: string }> = ({ bookId: propBo
     }
   };
 
-  const handleAnalyzeAndPlan = async () => {
-    if (!bookId) return;
-    setBusy(true);
-    setError(null);
-    try {
-      await api.analyzeSource(bookId);
-      const o = await api.generateOutline(bookId);
-      setOutline(o);
-      setShowOutlineDetails(true);
-      await loadAll();
-    } catch (err) {
-      setError((err as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleSaveOutline = async () => {
-    if (!bookId || !outline) return;
-    setBusy(true);
-    try {
-      setOutline(await api.saveOutline(bookId, outline));
-    } catch (err) {
-      setError((err as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleApproveOutline = async () => {
-    if (!bookId || !outline) return;
-    setBusy(true);
-    setError(null);
-    try {
-      await api.saveOutline(bookId, outline);
-      setOutline(await api.approveOutline(bookId));
-    } catch (err) {
-      setError((err as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const handleGenerateBook = async () => {
     if (!bookId) return;
     setError(null);
@@ -383,45 +329,54 @@ export const BookWorkflowPage: React.FC<{ bookId?: string }> = ({ bookId: propBo
           </div>
         </div>
 
-        {/* 3 Clear Stages */}
+        {/* Streamlined Direct Actions: Preview, Edit, Direct Download PDF */}
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            onClick={() => setStage("plan")}
-            className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all ${
-              stage === "plan"
-                ? "bg-emerald-600 text-white shadow-sm"
-                : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-            }`}
-          >
-            <Layers className="w-3.5 h-3.5" />
-            1. Plan & Generate
-          </button>
-          <ArrowRight className="w-3.5 h-3.5 text-slate-300 hidden sm:inline" />
-          <button
-            onClick={() => setStage("review")}
-            disabled={pages.length === 0}
-            className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all disabled:opacity-40 ${
-              stage === "review"
-                ? "bg-emerald-600 text-white shadow-sm"
-                : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-            }`}
-          >
-            <BookOpen className="w-3.5 h-3.5" />
-            2. Review & Edit ({pages.length})
-          </button>
-          <ArrowRight className="w-3.5 h-3.5 text-slate-300 hidden sm:inline" />
-          <button
-            onClick={handleOpenPublish}
-            disabled={pages.length === 0}
-            className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all disabled:opacity-40 ${
-              stage === "publish"
-                ? "bg-emerald-600 text-white shadow-sm"
-                : "bg-slate-900 text-white hover:bg-slate-800"
-            }`}
-          >
-            <ShieldCheck className="w-3.5 h-3.5" />
-            3. Export &amp; Download PDF
-          </button>
+          {pages.length > 0 ? (
+            <>
+              <button
+                onClick={() => {
+                  setStage("review");
+                  setReviewMode("preview");
+                }}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all ${
+                  stage === "review" && reviewMode === "preview"
+                    ? "bg-emerald-600 text-white shadow-sm"
+                    : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                }`}
+              >
+                <BookOpen className="w-3.5 h-3.5" />
+                Preview ({pages.length})
+              </button>
+              <button
+                onClick={() => {
+                  setStage("review");
+                  setReviewMode("editor");
+                }}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all ${
+                  stage === "review" && reviewMode === "editor"
+                    ? "bg-emerald-600 text-white shadow-sm"
+                    : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                }`}
+              >
+                <Edit3 className="w-3.5 h-3.5" />
+                Edit Pages
+              </button>
+              <a
+                href={api.downloadPdfUrl(book.book_id)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shadow-sm transition-colors"
+              >
+                <Download className="w-3.5 h-3.5" />
+                Download PDF
+              </a>
+            </>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-semibold">
+              <Sparkles className="w-3.5 h-3.5" />
+              {genJob && (genJob.status === "pending" || genJob.status === "running")
+                ? "Generating Book..."
+                : "Ready to Generate"}
+            </span>
+          )}
         </div>
       </div>
       )}
@@ -459,25 +414,46 @@ export const BookWorkflowPage: React.FC<{ bookId?: string }> = ({ bookId: propBo
                 <div className="p-3 rounded-lg bg-rose-50 text-rose-800 text-xs">{genJob.error}</div>
               )}
               {genJob.status === "completed" && (
-                <button
-                  onClick={() => setStage("review")}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold"
-                >
-                  Review Generated Pages <ArrowRight className="w-3.5 h-3.5" />
-                </button>
+                <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                  <button
+                    onClick={() => {
+                      setStage("review");
+                      setReviewMode("preview");
+                    }}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold"
+                  >
+                    <BookOpen className="w-3.5 h-3.5" /> Preview Pages
+                  </button>
+                  <button
+                    onClick={() => {
+                      setStage("review");
+                      setReviewMode("editor");
+                    }}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold"
+                  >
+                    <Edit3 className="w-3.5 h-3.5" /> Edit Pages
+                  </button>
+                  <a
+                    href={api.downloadPdfUrl(book.book_id)}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold"
+                  >
+                    <Download className="w-3.5 h-3.5" /> Download PDF
+                  </a>
+                </div>
               )}
             </div>
           )}
 
-          {/* Only show Source Material & Outline cards when NOT actively generating */}
+          {/* Direct Generate Card when not actively generating */}
           {(!genJob || (genJob.status !== "pending" && genJob.status !== "running")) && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            {/* Left: Source Material */}
-            <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-4">
-              <h2 className="font-semibold text-slate-800 flex items-center gap-2">
-                <FileText className="w-4 h-4 text-emerald-600" />
-                Source Material
-              </h2>
+            <div className="max-w-2xl mx-auto bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 space-y-5 text-center shadow-xs">
+              <Sparkles className="w-9 h-9 text-emerald-600 mx-auto" />
+              <div className="space-y-1">
+                <h2 className="font-bold text-slate-900 text-lg">Ready to Generate Your Book</h2>
+                <p className="text-xs sm:text-sm text-slate-500">
+                  We will directly analyze your source, create all pages, render illustrations &amp; SVGs, and take you straight to preview, editing, and PDF download.
+                </p>
+              </div>
               {book.sources.length === 0 && !book.script_text && !book.prompt_text ? (
                 <label className="flex flex-col items-center justify-center p-5 border-2 border-dashed border-slate-300 rounded-xl cursor-pointer hover:border-emerald-500 bg-slate-50">
                   <Upload className="w-5 h-5 text-slate-400 mb-1.5" />
@@ -493,127 +469,22 @@ export const BookWorkflowPage: React.FC<{ bookId?: string }> = ({ bookId: propBo
                   />
                 </label>
               ) : (
-                <div className="p-3.5 rounded-xl bg-emerald-50/60 border border-emerald-200 text-xs text-emerald-800 font-medium">
-                  ✓ Script / source material loaded and ready for outline &amp; generation.
+                <div className="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs text-emerald-800 font-medium inline-flex items-center gap-1.5">
+                  <FileText className="w-3.5 h-3.5" />
+                  Script / source material loaded ({book.sources.length} file{book.sources.length === 1 ? "" : "s"}).
                 </div>
               )}
-
-              {book.sources.length > 0 && (
-                <div className="space-y-1.5">
-                  {book.sources.map((s) => (
-                    <div key={s.source_id} className="px-3 py-2 rounded-lg border border-slate-200 text-xs flex justify-between">
-                      <span className="font-medium truncate">{s.filename}</span>
-                      <span className="text-slate-400 shrink-0 ml-2">{s.extracted_chars} chars</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              <div className="flex flex-wrap gap-2 pt-2">
-                <button
-                  onClick={handleAnalyzeAndPlan}
-                  disabled={busy}
-                  className="flex-1 py-2.5 px-4 rounded-xl border border-slate-300 hover:bg-slate-50 text-xs font-semibold text-slate-800"
-                >
-                  {busy ? "Planning..." : "Analyze & Preview Outline"}
-                </button>
+              <div>
                 <button
                   onClick={handleGenerateBook}
-                  disabled={Boolean(outline && !outline.approved)}
-                  title={outline && !outline.approved ? "Approve the outline first before generating pages" : undefined}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm disabled:opacity-50"
+                  disabled={busy}
+                  className="inline-flex items-center justify-center gap-2 py-3 px-7 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm disabled:opacity-50"
                 >
-                  <Play className="w-3.5 h-3.5" />
+                  <Play className="w-4 h-4" />
                   Generate Book Now
                 </button>
               </div>
             </div>
-
-            {/* Right: Outline / Analysis Summary */}
-            <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="font-semibold text-slate-800">Book Plan & Page Outline</h2>
-                {outline && (
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => setShowOutlineDetails(!showOutlineDetails)}
-                      className="text-xs text-slate-500 hover:text-slate-800"
-                    >
-                      {showOutlineDetails ? "Compact View" : "Edit Outline"}
-                    </button>
-                    <button
-                      onClick={handleSaveOutline}
-                      disabled={busy}
-                      className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs font-medium hover:bg-slate-50"
-                    >
-                      Save Changes
-                    </button>
-                    {outline.approved ? (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-100 text-emerald-800 text-xs font-semibold">
-                        <CheckCircle2 className="w-3.5 h-3.5" /> Approved
-                      </span>
-                    ) : (
-                      <button
-                        onClick={handleApproveOutline}
-                        disabled={busy}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold"
-                      >
-                        <CheckCircle2 className="w-3.5 h-3.5" /> Approve Outline
-                      </button>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              {!outline ? (
-                <div className="py-10 text-center space-y-2">
-                  <Sparkles className="w-8 h-8 text-emerald-500 mx-auto" />
-                  <div className="text-sm font-medium text-slate-700">
-                    Ready to plan your {book.config.page_count}-page book
-                  </div>
-                  <p className="text-xs text-slate-500 max-w-md mx-auto">
-                    Click <strong>Generate Book Now</strong> to automatically analyze your content, plan all pages, generate FLUX illustrations, and render A4 pages — or click <strong>Analyze & Preview Outline</strong> to customize the page plan first.
-                  </p>
-                </div>
-              ) : (
-                <div className="space-y-2 max-h-[420px] overflow-y-auto pr-1">
-                  {outline.pages.map((p, idx) => (
-                    <div
-                      key={idx}
-                      className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center p-2.5 rounded-xl border border-slate-200 text-xs"
-                    >
-                      <div className="sm:col-span-2 font-bold text-emerald-700">
-                        Page {p.page_number}
-                        <div className="text-[10px] font-mono text-slate-400 font-normal">
-                          {p.page_type}
-                        </div>
-                      </div>
-                      <input
-                        type="text"
-                        value={p.title}
-                        onChange={(e) => {
-                          const next = structuredClone(outline);
-                          next.pages[idx].title = e.target.value;
-                          setOutline(next);
-                        }}
-                        className="sm:col-span-4 rounded-lg border border-slate-300 px-2.5 py-1.5 font-medium"
-                      />
-                      <input
-                        type="text"
-                        value={p.content_description}
-                        onChange={(e) => {
-                          const next = structuredClone(outline);
-                          next.pages[idx].content_description = e.target.value;
-                          setOutline(next);
-                        }}
-                        className="sm:col-span-6 rounded-lg border border-slate-300 px-2.5 py-1.5 text-slate-600"
-                      />
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
           )}
         </div>
       )}
@@ -653,12 +524,12 @@ export const BookWorkflowPage: React.FC<{ bookId?: string }> = ({ bookId: propBo
               >
                 <RefreshCw className="w-3.5 h-3.5" /> Regenerate Book
               </button>
-              <button
-                onClick={handleOpenPublish}
-                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold"
+              <a
+                href={api.downloadPdfUrl(book.book_id)}
+                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold"
               >
-                Next: Export PDF <ArrowRight className="w-3.5 h-3.5" />
-              </button>
+                <Download className="w-3.5 h-3.5" /> Download PDF
+              </a>
             </div>
           </div>
           )}

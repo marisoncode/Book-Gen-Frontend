@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { BookWorkflowPage } from "./BookWorkflowPage";
 import { LiveReplicaPreview } from "../components/LiveReplicaPreview";
 import {
   BookOpen,
@@ -136,7 +135,6 @@ const CARD_STYLE_OPTIONS = [
 ] as const;
 
 export const CreateBookPage: React.FC = () => {
-  const [createdBookId, setCreatedBookId] = useState<string | null>(null);
   const [designStep, setDesignStep] = useState<1 | 2>(1);
   const [showReferenceUpload, setShowReferenceUpload] = useState(false);
   const navigate = useNavigate();
@@ -388,7 +386,7 @@ export const CreateBookPage: React.FC = () => {
     setFiles((prev) => prev.filter((_, i) => i !== idx));
   };
 
-  const handleCreate = async (autoGenerate: boolean) => {
+  const handleCreate = async () => {
     setError(null);
     if (
       textMode === "prompt" &&
@@ -438,16 +436,12 @@ export const CreateBookPage: React.FC = () => {
         await api.uploadFooterImage(book.book_id, footerImageFile);
       }
 
-      setCreatedBookId(book.book_id);
+      navigate(`/books/${book.book_id}/workflow?autogen=1`);
     } catch (err) {
       setError((err as Error).message);
       setSubmitting(false);
     }
   };
-
-  if (createdBookId) {
-    return <BookWorkflowPage bookId={createdBookId} />;
-  }
 
   return (
     <div className="w-full lg:h-full lg:overflow-hidden flex flex-col px-4 sm:px-6 lg:px-8 py-5 sm:py-6 gap-5">
@@ -498,7 +492,7 @@ export const CreateBookPage: React.FC = () => {
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          handleCreate(true);
+          handleCreate();
         }}
         className="space-y-6"
       >
@@ -860,20 +854,12 @@ export const CreateBookPage: React.FC = () => {
               </div>
               <div className="flex items-center gap-2.5">
                 <button
-                  type="button"
-                  disabled={submitting}
-                  onClick={() => handleCreate(false)}
-                  className="px-4 py-2 rounded-xl border border-emerald-600 text-emerald-700 hover:bg-emerald-50 text-xs font-semibold disabled:opacity-50"
-                >
-                  Save &amp; Review Outline First
-                </button>
-                <button
                   type="submit"
                   disabled={submitting}
                   className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm disabled:opacity-50"
                 >
                   <Sparkles className="w-3.5 h-3.5" />
-                  {submitting ? "Creating..." : "Create & Generate Book"}
+                  {submitting ? "Starting Generation..." : "Create & Generate Book"}
                 </button>
               </div>
             </div>

@@ -3,6 +3,8 @@ import {
   ArrowLeft,
   Clock,
   Copy,
+  Download,
+  FileText,
   Lock,
   Plus,
   Redo2,
@@ -47,6 +49,94 @@ const SLOT_SIZE_OPTIONS: Array<{ id: ContentBlock["slot_size"]; label: string }>
   { id: "full", label: "Full" },
 ];
 
+interface EditableTextField {
+  nodeIdx: number;
+  cardIdx: number;
+  label: string;
+  value: string;
+  multiline: boolean;
+}
+
+function _isSkippedAncestor(node: Node, root: Node): boolean {
+  let cur: Node | null = node.parentNode;
+  while (cur && cur !== root) {
+    if (cur.nodeType === Node.ELEMENT_NODE) {
+      const tag = (cur as Element).tagName.toUpperCase();
+      if (tag === "SVG" || tag === "STYLE" || tag === "SCRIPT") return true;
+    }
+    cur = cur.parentNode;
+  }
+  return false;
+}
+
+function extractEditableFields(html: string): EditableTextField[] {
+  if (!html || typeof DOMParser === "undefined") return [];
+  const doc = new DOMParser().parseFromString(`<div id="__pe_root">${html}</div>`, "text/html");
+  const root = doc.getElementById("__pe_root");
+  if (!root) return [];
+  const topChildren = Array.from(root.children);
+  const fields: EditableTextField[] = [];
+  const walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let nodeIdx = 0;
+  let cur = walker.nextNode();
+  while (cur) {
+    const raw = cur.nodeValue || "";
+    if (!_isSkippedAncestor(cur, root) && raw.trim().length > 0) {
+      let top: Node | null = cur;
+      while (top && top.parentNode !== root) top = top.parentNode;
+      const cardIdx = Math.max(0, top ? topChildren.indexOf(top as Element) : 0);
+      const pTag = (cur.parentElement?.tagName || "").toUpperCase();
+      const label =
+        pTag === "H1" || pTag === "H2" || pTag === "H3" || pTag === "H4"
+          ? "Heading"
+          : pTag === "LI"
+          ? "Item"
+          : pTag === "TH"
+          ? "Header"
+          : pTag === "TD"
+          ? "Cell"
+          : pTag === "STRONG" || pTag === "B"
+          ? "Bold"
+          : pTag === "P"
+          ? "Text"
+          : "Label";
+      fields.push({
+        nodeIdx,
+        cardIdx,
+        label,
+        value: raw.trim(),
+        multiline: raw.trim().length > 60,
+      });
+      nodeIdx += 1;
+    }
+    cur = walker.nextNode();
+  }
+  return fields;
+}
+
+function applyEditableFieldsMap(html: string, overrides: Record<number, string>): string {
+  if (!html || typeof DOMParser === "undefined" || Object.keys(overrides).length === 0) return html;
+  const doc = new DOMParser().parseFromString(`<div id="__pe_root">${html}</div>`, "text/html");
+  const root = doc.getElementById("__pe_root");
+  if (!root) return html;
+  const walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let nodeIdx = 0;
+  let cur = walker.nextNode();
+  while (cur) {
+    const raw = cur.nodeValue || "";
+    if (!_isSkippedAncestor(cur, root) && raw.trim().length > 0) {
+      if (Object.prototype.hasOwnProperty.call(overrides, nodeIdx)) {
+        const lead = raw.match(/^\s*/)?.[0] || "";
+        const trail = raw.match(/\s*$/)?.[0] || "";
+        cur.nodeValue = `${lead}${overrides[nodeIdx]}${trail}`;
+      }
+      nodeIdx += 1;
+    }
+    cur = walker.nextNode();
+  }
+  return root.innerHTML;
+}
+
 export const PageEditor: React.FC<PageEditorProps> = ({
   bookId,
   pages,
@@ -58,8 +148,12 @@ export const PageEditor: React.FC<PageEditorProps> = ({
   const [activeIdx, setActiveIdx] = useState(initialPageIndex);
   const [selectedBlockId, setSelectedBlockId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [mobilePane, setMobilePane] = useState<"preview" | "blocks" | "properties">("preview");
+  const [contentMode, setContentMode] = useState<"visual" | "html">("visual");
+  const [baseHtml, setBaseHtml] = useState<string>("");
+  const [fieldOverrides, setFieldOverrides] = useState<Record<number, string>>({});
   const [history, setHistory] = useState<PageData[]>([]);
   const [future, setFuture] = useState<PageData[]>([]);
   const [dirty, setDirty] = useState(false);
@@ -76,6 +170,19 @@ export const PageEditor: React.FC<PageEditorProps> = ({
   const currentPage = pages[activeIdx] || null;
   const blocks: ContentBlock[] = currentPage?.blocks || [];
   const selectedBlock = blocks.find((b) => b.block_id === selectedBlockId) || blocks[0] || null;
+  const customHtml = String((currentPage?.content_data as Record<string, unknown> | undefined)?.custom_html || "");
+  const hasCustomHtml = customHtml.trim().length > 0;
+  const editableFields = hasCustomHtml ? extractEditableFields(baseHtml || customHtml) : [];
+  const fieldsByCard = editableFields.reduce<Record<number, EditableTextField[]>>((acc, f) => {
+    (acc[f.cardIdx] = acc[f.cardIdx] || []).push(f);
+    return acc;
+  }, {});
+
+  useEffect(() => {
+    setBaseHtml(customHtml);
+    setFieldOverrides({});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeIdx, currentPage?.page_id, contentMode]);
 
   useEffect(() => {
     setSelectedBlockId(currentPage?.blocks?.[0]?.block_id || null);
@@ -145,12 +252,38 @@ export const PageEditor: React.FC<PageEditorProps> = ({
     }
   };
 
+  const handleExportPdf = async () => {
+    setExporting(true);
+    setStatusMsg(null);
+    try {
+      if (dirty && currentPage && !currentPage.locked) {
+        const saved = await api.updatePage(bookId, currentPage.page_id, currentPage);
+        onPagesChanged(pages.map((p, i) => (i === activeIdx ? saved : p)));
+        setDirty(false);
+      }
+      const a = document.createElement("a");
+      a.href = api.downloadPdfUrl(bookId);
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setStatusMsg("Exporting updated PDF...");
+    } catch (e) {
+      setStatusMsg(`Export failed: ${(e as Error).message}`);
+    } finally {
+      setExporting(false);
+    }
+  };
+
   const handleUndo = () => {
     if (history.length === 0 || !currentPage) return;
     const prev = history[history.length - 1];
     setHistory(history.slice(0, -1));
     setFuture((f) => [currentPage, ...f]);
     onPagesChanged(pages.map((p, i) => (i === activeIdx ? prev : p)));
+    setBaseHtml(String((prev.content_data as Record<string, unknown> | undefined)?.custom_html || ""));
+    setFieldOverrides({});
     setDirty(true);
   };
 
@@ -160,6 +293,8 @@ export const PageEditor: React.FC<PageEditorProps> = ({
     setFuture(future.slice(1));
     setHistory((h) => [...h, currentPage]);
     onPagesChanged(pages.map((p, i) => (i === activeIdx ? next : p)));
+    setBaseHtml(String((next.content_data as Record<string, unknown> | undefined)?.custom_html || ""));
+    setFieldOverrides({});
     setDirty(true);
   };
 
@@ -211,6 +346,8 @@ export const PageEditor: React.FC<PageEditorProps> = ({
     try {
       const updated = await api.regeneratePage(bookId, currentPage.page_id, mode);
       onPagesChanged(pages.map((p, i) => (i === activeIdx ? updated : p)));
+      setBaseHtml(String((updated.content_data as Record<string, unknown> | undefined)?.custom_html || ""));
+      setFieldOverrides({});
       setStatusMsg(`Page ${currentPage.page_number} regenerated (${mode}).`);
     } catch (e) {
       setStatusMsg(`Regenerate failed: ${(e as Error).message}`);
@@ -239,6 +376,8 @@ export const PageEditor: React.FC<PageEditorProps> = ({
     try {
       const restored = await api.restorePageVersion(bookId, currentPage.page_id, versionId);
       onPagesChanged(pages.map((p, i) => (i === activeIdx ? restored : p)));
+      setBaseHtml(String((restored.content_data as Record<string, unknown> | undefined)?.custom_html || ""));
+      setFieldOverrides({});
       setDirty(false);
       setStatusMsg("Restored version.");
       api.listPageVersions(bookId, restored.page_id).then(setVersions).catch(() => {});
@@ -380,6 +519,14 @@ export const PageEditor: React.FC<PageEditorProps> = ({
             <Save className="w-3.5 h-3.5" />
             {saving ? "Saving..." : "Save & Refresh"}
           </button>
+          <button
+            onClick={handleExportPdf}
+            disabled={exporting || saving}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold disabled:opacity-50"
+          >
+            <Download className="w-3.5 h-3.5" />
+            {exporting ? "Exporting..." : "Export PDF"}
+          </button>
         </div>
       </div>
 
@@ -393,19 +540,115 @@ export const PageEditor: React.FC<PageEditorProps> = ({
               mobilePane === pane ? "bg-emerald-600 text-white" : "bg-slate-100 text-slate-600"
             }`}
           >
-            {pane}
+            {pane === "blocks" ? (hasCustomHtml ? "content" : "blocks") : pane}
           </button>
         ))}
       </div>
 
       {/* Main 3-Pane Workspace */}
       <div className="flex-1 flex min-h-0 overflow-hidden">
-        {/* Left Panel: Ordered Content Blocks */}
+        {/* Left Panel: Editable Page Content (for AI custom_html pages) OR Ordered Content Blocks */}
         <div
           className={`${
             mobilePane === "blocks" ? "flex w-full" : "hidden"
-          } lg:flex w-full lg:w-72 bg-white border-r border-slate-200 flex-col shrink-0`}
+          } lg:flex w-full ${hasCustomHtml ? "lg:w-96" : "lg:w-72"} bg-white border-r border-slate-200 flex-col shrink-0`}
         >
+          {hasCustomHtml ? (
+            <>
+              <div className="p-3 border-b border-slate-100 flex items-center justify-between gap-2">
+                <div className="text-xs font-semibold text-slate-700 uppercase">Edit Page Content</div>
+                <div className="inline-flex rounded-lg bg-slate-100 p-0.5 text-[11px] font-semibold">
+                  <button
+                    onClick={() => setContentMode("visual")}
+                    className={`inline-flex items-center gap-1 px-2 py-1 rounded-md transition ${
+                      contentMode === "visual" ? "bg-white text-emerald-700 shadow-xs" : "text-slate-600"
+                    }`}
+                  >
+                    <FileText className="w-3 h-3" /> Text & Cards
+                  </button>
+                  <button
+                    onClick={() => setContentMode("html")}
+                    className={`inline-flex items-center gap-1 px-2 py-1 rounded-md transition ${
+                      contentMode === "html" ? "bg-white text-emerald-700 shadow-xs" : "text-slate-600"
+                    }`}
+                  >
+                    <span className="font-mono text-[10px] leading-none">&lt;/&gt;</span> HTML
+                  </button>
+                </div>
+              </div>
+              {contentMode === "html" ? (
+                <div className="flex-1 p-3 flex flex-col min-h-0">
+                  <p className="text-[11px] text-slate-500 mb-2">
+                    Edit raw HTML markup directly. Click Save &amp; Refresh (or wait 2s) to preview.
+                  </p>
+                  <textarea
+                    value={customHtml}
+                    onChange={(e) =>
+                      updateCurrentPage((p) => ({
+                        ...p,
+                        content_data: { ...(p.content_data || {}), custom_html: e.target.value },
+                      }))
+                    }
+                    className="flex-1 w-full rounded-lg border border-slate-300 p-2.5 text-[11px] font-mono leading-relaxed resize-none"
+                  />
+                </div>
+              ) : (
+                <div className="flex-1 overflow-y-auto p-3 space-y-3">
+                  <p className="text-[11px] text-slate-500">
+                    Edit text directly — all emojis, SVGs, tables, blanks, and colors stay intact.
+                  </p>
+                  {Object.entries(fieldsByCard).map(([cIdx, items]) => (
+                    <div key={cIdx} className="rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 space-y-2">
+                      <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                        Section {Number(cIdx) + 1}
+                      </div>
+                      {items.map((f) => {
+                        const liveVal = Object.prototype.hasOwnProperty.call(fieldOverrides, f.nodeIdx)
+                          ? fieldOverrides[f.nodeIdx]
+                          : f.value;
+                        const onFieldChange = (val: string) => {
+                          const src = baseHtml || customHtml;
+                          const nextOverrides = { ...fieldOverrides, [f.nodeIdx]: val };
+                          setFieldOverrides(nextOverrides);
+                          const updatedHtml = applyEditableFieldsMap(src, nextOverrides);
+                          updateCurrentPage((p) => ({
+                            ...p,
+                            content_data: { ...(p.content_data || {}), custom_html: updatedHtml },
+                          }));
+                        };
+                        return (
+                          <label key={f.nodeIdx} className="block space-y-0.5">
+                            <span className="text-[10px] font-medium text-slate-500">{f.label}</span>
+                            {f.multiline ? (
+                              <textarea
+                                rows={2}
+                                value={liveVal}
+                                onChange={(e) => onFieldChange(e.target.value)}
+                                className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs leading-snug"
+                              />
+                            ) : (
+                              <input
+                                type="text"
+                                value={liveVal}
+                                onChange={(e) => onFieldChange(e.target.value)}
+                                className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs"
+                              />
+                            )}
+                          </label>
+                        );
+                      })}
+                    </div>
+                  ))}
+                  {editableFields.length === 0 && (
+                    <div className="text-xs text-slate-400 py-4 text-center">
+                      No editable text found. Switch to HTML tab to edit markup directly.
+                    </div>
+                  )}
+                </div>
+              )}
+            </>
+          ) : (
+            <>
           <div className="p-3 border-b border-slate-100 space-y-2">
             <div className="text-xs font-semibold text-slate-700 uppercase">Add Content Block</div>
             <div className="grid grid-cols-2 gap-1.5">
@@ -495,6 +738,8 @@ export const PageEditor: React.FC<PageEditorProps> = ({
               </div>
             ))}
           </div>
+            </>
+          )}
         </div>
 
         {/* Center: Unified HTML/CSS Live Preview */}
@@ -529,6 +774,56 @@ export const PageEditor: React.FC<PageEditorProps> = ({
             mobilePane === "properties" ? "block w-full" : "hidden"
           } lg:block w-full lg:w-80 bg-white border-l border-slate-200 p-4 overflow-y-auto shrink-0 space-y-4`}
         >
+          <div className="space-y-2.5 pb-3 border-b border-slate-100 text-xs">
+            <div className="text-xs font-semibold text-slate-700 uppercase">Page Details</div>
+            <label className="block space-y-1">
+              <span className="text-slate-500">Page Title</span>
+              <input
+                type="text"
+                value={currentPage.title || ""}
+                onChange={(e) => updateCurrentPage((p) => ({ ...p, title: e.target.value }))}
+                className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-slate-500">I can / Objective</span>
+              <input
+                type="text"
+                value={String(
+                  (currentPage.content_data as Record<string, unknown> | undefined)?.i_can ||
+                    (currentPage.content_data as Record<string, unknown> | undefined)?.learning_point ||
+                    (currentPage.content_data as Record<string, unknown> | undefined)?.moral ||
+                    ""
+                )}
+                onChange={(e) =>
+                  updateCurrentPage((p) => ({
+                    ...p,
+                    content_data: {
+                      ...(p.content_data || {}),
+                      learning_point: e.target.value,
+                      i_can: e.target.value,
+                    },
+                  }))
+                }
+                className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-slate-500">Teacher Note (Footer)</span>
+              <textarea
+                rows={2}
+                value={String((currentPage.content_data as Record<string, unknown> | undefined)?.teacher_tip || "")}
+                onChange={(e) =>
+                  updateCurrentPage((p) => ({
+                    ...p,
+                    content_data: { ...(p.content_data || {}), teacher_tip: e.target.value },
+                  }))
+                }
+                className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white"
+              />
+            </label>
+          </div>
+
           <div className="space-y-2 pb-3 border-b border-slate-100">
             <div className="text-xs font-semibold text-slate-700 uppercase">Page Template</div>
             <select
