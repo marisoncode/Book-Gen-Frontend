@@ -107,6 +107,11 @@ export interface BookConfig {
   text_alignment?: string;
   layout_preference?: string;
   header_strip_style?: string;
+  activity_number_style?: string;
+  page_number_style?: string;
+  card_style?: string;
+  title_emoji_size?: number;
+  emoji_size?: number;
   typography?: TypographySettings;
   logo?: LogoSettings;
 }

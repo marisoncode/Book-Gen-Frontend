@@ -119,7 +119,7 @@ export const api = {
 
   generateOutline: (bookId: string) =>
     request<BookOutline>(`/books/${bookId}/outline/generate`, { method: "POST" }),
-  getOutline: (bookId: string) => request<BookOutline>(`/books/${bookId}/outline`),
+  getOutline: (bookId: string) => request<BookOutline | null>(`/books/${bookId}/outline`),
   saveOutline: (bookId: string, outline: BookOutline) =>
     request<BookOutline>(`/books/${bookId}/outline`, {
       method: "PUT",

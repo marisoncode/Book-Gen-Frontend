@@ -9,6 +9,7 @@ interface LiveReplicaPreviewProps {
 
 export const LiveReplicaPreview: React.FC<LiveReplicaPreviewProps> = ({ config }) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const reqIdRef = useRef<number>(0);
   const [html, setHtml] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(false);
   const [err, setErr] = useState<string | null>(null);
@@ -35,26 +36,36 @@ export const LiveReplicaPreview: React.FC<LiveReplicaPreviewProps> = ({ config }
     return () => ro.disconnect();
   }, [pageW, pageH]);
 
-  // Debounced fetch of exact backend HTML output
+  // Serialize full config so any nested click (typography, borders, card/badge/strip/logo) always triggers a fresh render
+  const configKey = JSON.stringify(config);
+
+  // Debounced fetch with strict request-ID guard so rapid clicks NEVER revert to an older response
   useEffect(() => {
     let active = true;
+    const myId = ++reqIdRef.current;
     const t = setTimeout(async () => {
       setLoading(true);
       setErr(null);
       try {
         const res = await api.previewHtml(config);
-        if (active) setHtml(res.html);
+        if (active && reqIdRef.current === myId) {
+          setHtml(res.html);
+        }
       } catch (e) {
-        if (active) setErr((e as Error).message || "Preview unavailable");
+        if (active && reqIdRef.current === myId) {
+          setErr((e as Error).message || "Preview unavailable");
+        }
       } finally {
-        if (active) setLoading(false);
+        if (active && reqIdRef.current === myId) {
+          setLoading(false);
+        }
       }
-    }, 260);
+    }, 120);
     return () => {
       active = false;
       clearTimeout(t);
     };
-  }, [config]);
+  }, [configKey]);
 
   return (
     <div

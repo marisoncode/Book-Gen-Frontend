@@ -102,7 +102,7 @@ export const BookWorkflowPage: React.FC<{ bookId?: string }> = ({ bookId: propBo
       const b = await api.getBook(bookId);
       setBook(b);
       try {
-        setOutline(await api.getOutline(bookId));
+        setOutline((await api.getOutline(bookId)) ?? null);
       } catch {
         setOutline(null);
       }

@@ -92,9 +92,10 @@ const THEME_PRESETS = [
 ];
 
 const FONT_OPTIONS = [
+  "Fredoka",
+  "Andika",
   "Nunito",
   "Poppins",
-  "Fredoka",
   "Quicksand",
   "Plus Jakarta Sans",
   "Merriweather",
@@ -185,14 +186,14 @@ export const CreateBookPage: React.FC = () => {
   const resetTypographyDefaults = () => {
     setConfig((prev) => ({
       ...prev,
-      heading_font: "Nunito",
-      heading_font_size: 13.5,
-      heading_font_weight: "bold",
-      body_font: "Nunito",
-      body_font_size: 12,
+      heading_font: "Fredoka",
+      heading_font_size: 16.5,
+      heading_font_weight: "700",
+      body_font: "Andika",
+      body_font_size: 13.5,
       body_font_weight: "normal",
       text_alignment: "left",
-      typography: createDefaultTypography(prev.grade, "Nunito", "Nunito"),
+      typography: createDefaultTypography(prev.grade || "Grade 1", "Fredoka", "Andika"),
     }));
   };
 
@@ -1164,16 +1165,24 @@ export const CreateBookPage: React.FC = () => {
                                       type="number"
                                       min={6}
                                       max={48}
-                                      step="any"
+                                      step={0.5}
                                       value={cur.font_size ?? 12}
-                                      onChange={(e) => updateTypoField(key, "font_size", Number(e.target.value) || 12)}
+                                      onChange={(e) => {
+                                        const v = parseFloat(e.target.value);
+                                        updateTypoField(key, "font_size", Number.isFinite(v) ? Number(v.toFixed(2)) : 12);
+                                      }}
                                       className="w-full rounded border border-slate-300 px-1.5 py-1 text-[11px]"
                                     />
                                   </div>
                                   <div>
                                     <label className="block text-[10px] text-slate-500 mb-0.5">Weight</label>
                                     <select
-                                      value={cur.font_weight || (key === "chapter_title" || key === "section_heading" || key === "footer" ? "bold" : "normal")}
+                                      value={
+                                        cur.font_weight === "700"
+                                          ? "bold"
+                                          : cur.font_weight ||
+                                            (key === "chapter_title" || key === "section_heading" ? "bold" : "normal")
+                                      }
                                       onChange={(e) => updateTypoField(key, "font_weight", e.target.value)}
                                       className="w-full rounded border border-slate-300 px-1.5 py-1 text-[11px] bg-white"
                                     >
@@ -1187,11 +1196,14 @@ export const CreateBookPage: React.FC = () => {
                                     <label className="block text-[10px] text-slate-500 mb-0.5">Line Height</label>
                                     <input
                                       type="number"
-                                      min={1.0}
-                                      max={2.5}
-                                      step="any"
+                                      min={0.8}
+                                      max={3.0}
+                                      step={0.01}
                                       value={cur.line_height ?? 1.4}
-                                      onChange={(e) => updateTypoField(key, "line_height", Number(e.target.value) || 1.4)}
+                                      onChange={(e) => {
+                                        const v = parseFloat(e.target.value);
+                                        updateTypoField(key, "line_height", Number.isFinite(v) ? Number(v.toFixed(2)) : 1.4);
+                                      }}
                                       className="w-full rounded border border-slate-300 px-1.5 py-1 text-[11px]"
                                     />
                                   </div>
@@ -1235,7 +1247,7 @@ export const CreateBookPage: React.FC = () => {
                                       { id: "circle", label: "Circle" },
                                       { id: "bold", label: "Bold" },
                                     ] as const).map((opt) => {
-                                      const active = ((config as any).activity_number_style || "circle") === opt.id;
+                                      const active = ((config as any).activity_number_style || "square") === opt.id;
                                       return (
                                         <button
                                           key={opt.id}
@@ -1276,7 +1288,7 @@ export const CreateBookPage: React.FC = () => {
                                       { id: "circle", label: "Circle" },
                                       { id: "bold", label: "Bold" },
                                     ] as const).map((opt) => {
-                                      const active = ((config as any).page_number_style || "circle") === opt.id;
+                                      const active = ((config as any).page_number_style || "square") === opt.id;
                                       return (
                                         <button
                                           key={opt.id}
@@ -1339,7 +1351,7 @@ export const CreateBookPage: React.FC = () => {
                                 </div>
                               </div>
                               <div className="sm:col-span-3 pt-1">
-                                <label className="block text-[10px] text-slate-500 mb-1">Header Strip Motif (Auto matches each subject / book)</label>
+                                <label className="block text-[10px] text-slate-500 mb-1">Header Strip Motif (Theme-colored, dynamic subject skills)</label>
                                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
                                   {([
                                     { id: "auto", label: "Auto (By Book)" },
@@ -1408,12 +1420,25 @@ export const CreateBookPage: React.FC = () => {
                   </div>
                   <select
                     value={config.logo?.mode || "auto"}
-                    onChange={(e) =>
+                    onChange={(e) => {
+                      const nextMode = e.target.value as "auto" | "manual";
                       setConfig((prev) => ({
                         ...prev,
-                        logo: { ...(prev.logo || { enabled: true, mode: "auto", position: "footer", show_on_cover: true, show_on_interior: true }), mode: e.target.value as "auto" | "manual" },
-                      }))
-                    }
+                        logo: {
+                          ...(prev.logo || {
+                            enabled: true,
+                            mode: nextMode,
+                            position: "footer",
+                            show_on_cover: true,
+                            show_on_interior: true,
+                          }),
+                          mode: nextMode,
+                          ...(nextMode === "auto"
+                            ? { position: "footer" as LogoCorner, offset_x_mm: 0, offset_y_mm: 0 }
+                            : {}),
+                        },
+                      }));
+                    }}
                     className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white font-medium"
                   >
                     <option value="auto">In Footer (Recommended)</option>
@@ -1454,7 +1479,8 @@ export const CreateBookPage: React.FC = () => {
                   </div>
                 )}
 
-                {/* Logo Offset Sliders (Move away from border corners) */}
+                {/* Logo Offset Sliders (shown only in Manual Position mode) */}
+                {config.logo?.mode === "manual" && (
                 <div className="pt-2 border-t border-slate-200/70 space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-[11px] font-semibold text-slate-600">
@@ -1467,7 +1493,7 @@ export const CreateBookPage: React.FC = () => {
                           setConfig((prev) => ({
                             ...prev,
                             logo: {
-                              ...(prev.logo || { enabled: true, mode: "auto", position: "top_right", show_on_cover: true, show_on_interior: true }),
+                              ...(prev.logo || { enabled: true, mode: "manual", position: "footer", show_on_cover: true, show_on_interior: true }),
                               offset_x_mm: 0,
                               offset_y_mm: 0,
                             },
@@ -1492,7 +1518,7 @@ export const CreateBookPage: React.FC = () => {
                           setConfig((prev) => ({
                             ...prev,
                             logo: {
-                              ...(prev.logo || { enabled: true, mode: "auto", position: "top_right", show_on_cover: true, show_on_interior: true }),
+                              ...(prev.logo || { enabled: true, mode: "manual", position: "footer", show_on_cover: true, show_on_interior: true }),
                               offset_x_mm: Number(e.target.value),
                             },
                           }))
@@ -1512,7 +1538,7 @@ export const CreateBookPage: React.FC = () => {
                           setConfig((prev) => ({
                             ...prev,
                             logo: {
-                              ...(prev.logo || { enabled: true, mode: "auto", position: "top_right", show_on_cover: true, show_on_interior: true }),
+                              ...(prev.logo || { enabled: true, mode: "manual", position: "footer", show_on_cover: true, show_on_interior: true }),
                               offset_y_mm: Number(e.target.value),
                             },
                           }))
@@ -1522,6 +1548,7 @@ export const CreateBookPage: React.FC = () => {
                     </label>
                   </div>
                 </div>
+                )}
               </div>
             </div>
 
@@ -1573,11 +1600,11 @@ export const CreateBookPage: React.FC = () => {
                       key={b.id}
                       type="button"
                       onClick={() =>
-                        setConfig({
-                          ...config,
+                        setConfig((prev) => ({
+                          ...prev,
                           border_style: b.id,
                           border_enabled: b.id !== "none",
-                        })
+                        }))
                       }
                       className={`text-left p-3 rounded-xl border-2 transition-all flex items-center gap-3 ${
                         selected
@@ -1711,45 +1738,6 @@ export const CreateBookPage: React.FC = () => {
                         <div className="text-xs font-semibold text-slate-800 truncate">{b.name}</div>
                         <div className="text-[11px] text-slate-500 leading-tight mt-0.5">{b.desc}</div>
                       </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Sub-section E: Image Frame Shape */}
-            <div className="pt-4 border-t border-slate-100 space-y-2.5">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                Image Frame Shape
-              </span>
-              <div className="grid grid-cols-4 gap-2.5">
-                {[
-                  { id: "rounded", label: "Rounded", radius: "10px" },
-                  { id: "rectangle", label: "Rectangle", radius: "0px" },
-                  { id: "circle", label: "Circle", radius: "9999px" },
-                  { id: "arch", label: "Arch", radius: "999px 999px 6px 6px" },
-                ].map((s) => {
-                  const selected = ((config as any).image_shape || "rounded") === s.id;
-                  return (
-                    <button
-                      key={s.id}
-                      type="button"
-                      onClick={() => setConfig({ ...config, image_shape: s.id } as any)}
-                      className={`p-2.5 rounded-xl border-2 flex flex-col items-center gap-1.5 transition-all ${
-                        selected
-                          ? "border-emerald-600 bg-emerald-50/40"
-                          : "border-slate-200 hover:border-slate-300 bg-white"
-                      }`}
-                    >
-                      <div
-                        className="w-7 h-7 border-2"
-                        style={{
-                          borderRadius: s.radius,
-                          borderColor: config.primary_color,
-                          backgroundColor: `${config.secondary_color}25`,
-                        }}
-                      />
-                      <span className="text-[11px] font-semibold text-slate-700">{s.label}</span>
                     </button>
                   );
                 })}
