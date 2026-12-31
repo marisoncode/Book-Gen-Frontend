@@ -17,7 +17,7 @@ import {
   Upload,
   XCircle,
 } from "lucide-react";
-import { api } from "../services/api";
+import { api, API_BASE } from "../services/api";
 import { PageEditor } from "../features/book-editor/PageEditor";
 import type {
   BookOutline,
@@ -175,7 +175,7 @@ export const BookWorkflowPage: React.FC<{ bookId?: string }> = ({ bookId: propBo
     };
 
     if (typeof EventSource !== "undefined") {
-      const es = new EventSource(`/api/v1/jobs/${genJob.job_id}/stream`);
+      const es = new EventSource(`${API_BASE}/jobs/${genJob.job_id}/stream`);
       es.onmessage = async (ev) => {
         if (closed) return;
         try {
@@ -879,20 +879,20 @@ export const BookWorkflowPage: React.FC<{ bookId?: string }> = ({ bookId: propBo
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   <span
                     className={`px-2.5 py-1 rounded-full font-semibold ${
-                      qaReport.passed ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"
+                      qaReport?.passed ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"
                     }`}
                   >
-                    {qaReport.passed ? "Preflight Passed" : `${qaReport.error_count} Error(s)`}
+                    {qaReport?.passed ? "Preflight Passed" : `${qaReport?.error_count ?? 0} Error(s)`}
                   </span>
                   <span className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 font-semibold">
-                    {qaReport.warning_count} Warning(s)
+                    {qaReport?.warning_count ?? 0} Warning(s)
                   </span>
                   <span className="text-slate-500">
-                    {qaReport.total_pages} page(s) inspected
+                    {qaReport?.total_pages ?? 0} page(s) inspected
                   </span>
                 </div>
 
-                {qaReport.book_issues.map((iss, i) => (
+                {(qaReport?.book_issues || []).map((iss, i) => (
                   <div
                     key={i}
                     className={`p-3 rounded-xl border text-xs flex gap-2 ${
@@ -914,7 +914,7 @@ export const BookWorkflowPage: React.FC<{ bookId?: string }> = ({ bookId: propBo
                 ))}
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-                  {qaReport.pages.map((pg) => (
+                  {(qaReport?.pages || []).map((pg) => (
                     <div
                       key={pg.page_id}
                       className={`p-3 rounded-xl border text-xs space-y-1.5 ${

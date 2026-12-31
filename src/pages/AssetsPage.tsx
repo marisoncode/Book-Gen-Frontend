@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Sparkles, Trash2, Upload, X, ZoomIn } from "lucide-react";
-import { api } from "../services/api";
+import { api, API_BASE } from "../services/api";
 import { useBookStore } from "../stores/useBookStore";
 
 interface AssetItem {
@@ -180,7 +180,7 @@ export const AssetsPage: React.FC = () => {
                 className="group relative h-48 bg-slate-50 rounded-xl border border-slate-100 flex items-center justify-center overflow-hidden p-2 cursor-zoom-in"
               >
                 <img
-                  src={`/api/v1/books/${selectedBookId}/assets/${a.asset_id}/file`}
+                  src={`${API_BASE}/books/${selectedBookId}/assets/${a.asset_id}/file`}
                   alt={a.filename}
                   className="max-h-full max-w-full object-contain rounded-lg transition-transform group-hover:scale-105"
                 />
@@ -237,7 +237,7 @@ export const AssetsPage: React.FC = () => {
             </div>
             <div className="flex-1 overflow-auto bg-slate-100 p-6 flex items-center justify-center">
               <img
-                src={`/api/v1/books/${selectedBookId}/assets/${zoomedAsset.asset_id}/file`}
+                src={`${API_BASE}/books/${selectedBookId}/assets/${zoomedAsset.asset_id}/file`}
                 alt={zoomedAsset.filename}
                 className="max-h-[72vh] w-auto object-contain rounded-lg shadow-md bg-white"
               />
