@@ -517,7 +517,24 @@ export const BookWorkflowPage: React.FC<{ bookId?: string }> = ({ bookId: propBo
               </button>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {book.sources.length > 0 ? (
+                <a
+                  href={api.downloadSourceUrl(book.book_id, book.sources[0].source_id)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                  title={`Download original source: ${book.sources[0].filename}`}
+                >
+                  <FileText className="w-3.5 h-3.5" /> Original Source
+                </a>
+              ) : (book.script_text || book.prompt_text) ? (
+                <a
+                  href={api.downloadScriptUrl(book.book_id)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                  title="Download original script/prompt as TXT"
+                >
+                  <FileText className="w-3.5 h-3.5" /> Original Script
+                </a>
+              ) : null}
               <button
                 onClick={handleGenerateBook}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50"

@@ -213,6 +213,10 @@ export const api = {
       body: JSON.stringify({ config }),
     }),
   downloadPdfUrl: (bookId: string) => `${API_BASE}/exports/books/${bookId}/download/pdf`,
+  downloadSourceUrl: (bookId: string, sourceId: string) =>
+    `${API_BASE}/books/${bookId}/sources/${sourceId}/download`,
+  downloadScriptUrl: (bookId: string) =>
+    `${API_BASE}/books/${bookId}/sources/script/download`,
   downloadSvgPackageUrl: (bookId: string) =>
     `${API_BASE}/exports/books/${bookId}/download/svg-package`,
 
