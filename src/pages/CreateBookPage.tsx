@@ -105,16 +105,35 @@ const FONT_OPTIONS = [
 
 const BORDER_OPTIONS = [
   { id: "classic_double", name: "Classic Double", desc: "Traditional two-line frame" },
-  { id: "corner_brackets", name: "Corner Brackets", desc: "Crisp L-brackets & hairline" },
+  { id: "modern_editorial", name: "Modern Editorial", desc: "Stepped corners & accent bars" },
+  { id: "storybook_ornate", name: "Storybook Ornate", desc: "Scrolled corners & inner dash" },
   { id: "soft_pill", name: "Soft Pill Frame", desc: "Rounded modern workbook" },
   { id: "dashed_notebook", name: "Dashed Notebook", desc: "Stitched dashed border" },
-  { id: "ribbon_spread", name: "Ribbon Spread", desc: "Mirrored outer diagonal tabs linking 2 open pages" },
-  { id: "prism_corners", name: "Prism Corners", desc: "Multi-faceted geometric prism corners" },
-  { id: "gallery_spread", name: "Gallery Spread", desc: "Open-spine frame with floating corner accents" },
+  { id: "notebook_margin", name: "Notebook Margin", desc: "Punch holes & margin rule" },
+  { id: "scallop_frame", name: "Playful Scallop", desc: "Dotted pearl early-grade frame" },
+  { id: "ticket_notch", name: "Ticket Notch", desc: "Notched corners & double line" },
+  { id: "dot_frame", name: "Dot Frame", desc: "Airy dots & corner diamonds" },
+  { id: "header_footer_band", name: "Accent Band", desc: "Top & bottom bars, open sides" },
+  { id: "top_bottom_rules", name: "Top & Bottom Rules", desc: "Slim horizontal rules only" },
+  { id: "swiss_editorial", name: "Swiss Editorial", desc: "Bold left spine & clean rule" },
+  { id: "ribbon_spread", name: "Ribbon Spread", desc: "Mirrored outer diagonal tabs" },
   { id: "gradient_edge", name: "Gradient Edge", desc: "Primary-to-secondary gradient" },
   { id: "simple_thin", name: "Clean Minimalist", desc: "Single hairline frame" },
   { id: "none", name: "Borderless", desc: "No page border" },
 ];
+
+const CARD_STYLE_OPTIONS = [
+  { id: "left_accent", label: "Left Accent", desc: "Color stripe" },
+  { id: "full_border", label: "Full Border", desc: "Clean outline" },
+  { id: "soft_tint", label: "Soft Tint", desc: "Fill + outline" },
+  { id: "dashed", label: "Dashed", desc: "Cut-out look" },
+  { id: "floating", label: "Soft Floating", desc: "Shadow only" },
+  { id: "tinted_flat", label: "Soft Fill", desc: "Fill, no border" },
+  { id: "offset_pop", label: "Offset Pop", desc: "Bold 3D shadow" },
+  { id: "double_outline", label: "Double Frame", desc: "Classic double" },
+  { id: "divider", label: "Clean Divider", desc: "Line between" },
+  { id: "none", label: "Borderless", desc: "Plain textbook" },
+] as const;
 
 export const CreateBookPage: React.FC = () => {
   const [createdBookId, setCreatedBookId] = useState<string | null>(null);
@@ -1323,28 +1342,63 @@ export const CreateBookPage: React.FC = () => {
                                 </div>
                               </div>
                               <div className="sm:col-span-3 pt-1">
-                                <label className="block text-[10px] text-slate-500 mb-1">Card Design</label>
+                                <div className="flex items-center justify-between gap-2 mb-1.5">
+                                  <label className="block text-[10px] text-slate-500">Card Design</label>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setConfig((prev) => ({
+                                        ...prev,
+                                        card_style: "none",
+                                        border_style: "none",
+                                        border_enabled: false,
+                                      } as any))
+                                    }
+                                    className="px-2 py-0.5 rounded-full border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[10px] font-medium text-slate-600 transition"
+                                  >
+                                    No Borders (Plain Book)
+                                  </button>
+                                </div>
                                 <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
-                                  {([
-                                    { id: "left_accent", label: "Left Accent" },
-                                    { id: "full_border", label: "Full Border" },
-                                    { id: "top_bar", label: "Top Bar" },
-                                    { id: "soft_tint", label: "Soft Tint" },
-                                    { id: "dashed", label: "Dashed" },
-                                  ] as const).map((opt) => {
+                                  {CARD_STYLE_OPTIONS.map((opt) => {
                                     const active = ((config as any).card_style || "left_accent") === opt.id;
+                                    const pc = config.primary_color || "#1B7F5C";
+                                    const swatchStyle: React.CSSProperties =
+                                      opt.id === "left_accent"
+                                        ? { background: "#FFFFFF", borderLeft: `3.5px solid ${pc}`, boxShadow: "0 1px 3px rgba(15,23,42,0.12)" }
+                                        : opt.id === "full_border"
+                                        ? { background: "#FFFFFF", border: `1.5px solid ${pc}` }
+                                        : opt.id === "soft_tint"
+                                        ? { background: `${pc}18`, border: `1px solid ${pc}66` }
+                                        : opt.id === "dashed"
+                                        ? { background: "#FFFFFF", border: `1.5px dashed ${pc}` }
+                                        : opt.id === "floating"
+                                        ? { background: "#FFFFFF", boxShadow: "0 2px 6px rgba(15,23,42,0.18)" }
+                                        : opt.id === "tinted_flat"
+                                        ? { background: `${pc}22` }
+                                        : opt.id === "offset_pop"
+                                        ? { background: "#FFFFFF", border: "1.2px solid #1E293B", boxShadow: `2px 2px 0 ${pc}` }
+                                        : opt.id === "double_outline"
+                                        ? { background: "#FFFFFF", border: `3px double ${pc}` }
+                                        : opt.id === "divider"
+                                        ? { background: "transparent", borderBottom: "1.5px solid #94A3B8", borderRadius: 0 }
+                                        : { background: "transparent", borderRadius: 0 };
                                     return (
                                       <button
                                         key={opt.id}
                                         type="button"
                                         onClick={() => setConfig((prev) => ({ ...prev, card_style: opt.id } as any))}
-                                        className={`px-2 py-1.5 rounded-lg border text-[11px] font-medium transition ${
+                                        className={`px-2 py-1.5 rounded-lg border text-left flex flex-col gap-1 transition ${
                                           active
                                             ? "border-indigo-500 bg-indigo-50 text-indigo-700"
                                             : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
                                         }`}
                                       >
-                                        {opt.label}
+                                        <span className="w-full h-4 rounded-[4px] flex items-center px-1.5" style={swatchStyle}>
+                                          <span className="block w-3/5 h-1 rounded-full bg-slate-300" />
+                                        </span>
+                                        <span className="text-[11px] font-semibold leading-tight truncate">{opt.label}</span>
+                                        <span className="text-[9.5px] text-slate-400 leading-tight truncate">{opt.desc}</span>
                                       </button>
                                     );
                                   })}
@@ -1645,12 +1699,6 @@ export const CreateBookPage: React.FC = () => {
                             <polygon points="32,41 35,44 32,47 29,44" fill={config.secondary_color} />
                           </>
                         )}
-                        {b.id === "corner_brackets" && (
-                          <>
-                            <rect x="4" y="4" width="32" height="44" fill="none" stroke={config.primary_color} strokeWidth="0.5" opacity="0.25" />
-                            <path d="M 4 12 L 4 4 L 12 4 M 28 4 L 36 4 L 36 12 M 4 40 L 4 48 L 12 48 M 28 48 L 36 48 L 36 40" fill="none" stroke={config.primary_color} strokeWidth="1.6" />
-                          </>
-                        )}
                         {b.id === "top_bottom_rules" && (
                           <>
                             <line x1="4" y1="5" x2="36" y2="5" stroke={config.primary_color} strokeWidth="1.8" />
@@ -1692,28 +1740,42 @@ export const CreateBookPage: React.FC = () => {
                             <polygon points="3,22 7,26 3,30" fill={config.secondary_color} opacity="0.85" />
                           </>
                         )}
-                        {b.id === "prism_corners" && (
+                        {b.id === "notebook_margin" && (
                           <>
-                            <rect x="4" y="4" width="32" height="44" fill="none" stroke={config.primary_color} strokeWidth="0.6" opacity="0.3" />
-                            <polygon points="4,4 16,4 9,9 4,16" fill={config.primary_color} opacity="0.85" />
-                            <polygon points="4,4 11,4 4,11" fill={config.secondary_color} opacity="0.85" />
-                            <polygon points="36,4 24,4 31,9 36,16" fill={config.primary_color} opacity="0.85" />
-                            <polygon points="36,4 29,4 36,11" fill={config.secondary_color} opacity="0.85" />
-                            <polygon points="4,48 16,48 9,43 4,36" fill={config.primary_color} opacity="0.85" />
-                            <polygon points="4,48 11,48 4,41" fill={config.secondary_color} opacity="0.85" />
-                            <polygon points="36,48 24,48 31,43 36,36" fill={config.primary_color} opacity="0.85" />
-                            <polygon points="36,48 29,48 36,41" fill={config.secondary_color} opacity="0.85" />
+                            <rect x="4" y="4" width="32" height="44" rx="2" fill="none" stroke={config.primary_color} strokeWidth="0.7" opacity="0.4" />
+                            <line x1="12" y1="4" x2="12" y2="48" stroke={config.secondary_color} strokeWidth="1" opacity="0.8" />
+                            {[10, 18, 26, 34, 42].map((cy) => (
+                              <circle key={cy} cx="7.5" cy={cy} r="1.6" fill="#FFFFFF" stroke={config.primary_color} strokeWidth="0.8" opacity="0.65" />
+                            ))}
                           </>
                         )}
-                        {b.id === "gallery_spread" && (
+                        {b.id === "scallop_frame" && (
                           <>
-                            <line x1="8" y1="4" x2="36" y2="4" stroke={config.primary_color} strokeWidth="0.9" opacity="0.5" />
-                            <line x1="8" y1="48" x2="36" y2="48" stroke={config.primary_color} strokeWidth="0.9" opacity="0.5" />
-                            <line x1="36" y1="4" x2="36" y2="48" stroke={config.primary_color} strokeWidth="1.2" opacity="0.6" />
-                            <rect x="3" y="3" width="7" height="3" fill={config.secondary_color} opacity="0.88" />
-                            <rect x="3" y="46" width="7" height="3" fill={config.secondary_color} opacity="0.88" />
-                            <path d="M 24 4 L 36 4 L 36 16 L 33 16 L 33 7 L 24 7 Z" fill={config.primary_color} opacity="0.88" />
-                            <path d="M 24 48 L 36 48 L 36 36 L 33 36 L 33 45 L 24 45 Z" fill={config.primary_color} opacity="0.88" />
+                            <rect x="7" y="7" width="26" height="38" rx="4" fill="none" stroke={config.primary_color} strokeWidth="0.8" opacity="0.45" />
+                            <rect x="4" y="4" width="32" height="44" rx="5" fill="none" stroke={config.secondary_color} strokeWidth="2.4" strokeLinecap="round" strokeDasharray="0.1,4.5" opacity="0.9" />
+                          </>
+                        )}
+                        {b.id === "ticket_notch" && (
+                          <>
+                            <path d="M 9 4 L 31 4 A 5 5 0 0 0 36 9 L 36 43 A 5 5 0 0 0 31 48 L 9 48 A 5 5 0 0 0 4 43 L 4 9 A 5 5 0 0 0 9 4 Z" fill="none" stroke={config.primary_color} strokeWidth="1.2" opacity="0.75" />
+                            <path d="M 10 7 L 30 7 A 3 3 0 0 0 33 10 L 33 42 A 3 3 0 0 0 30 45 L 10 45 A 3 3 0 0 0 7 42 L 7 10 A 3 3 0 0 0 10 7 Z" fill="none" stroke={config.secondary_color} strokeWidth="0.7" opacity="0.75" />
+                          </>
+                        )}
+                        {b.id === "dot_frame" && (
+                          <>
+                            <rect x="5" y="5" width="30" height="42" rx="2" fill="none" stroke={config.primary_color} strokeWidth="1.3" strokeLinecap="round" strokeDasharray="0.8,3.6" opacity="0.75" />
+                            <polygon points="5,3 7,5 5,7 3,5" fill={config.secondary_color} />
+                            <polygon points="35,3 37,5 35,7 33,5" fill={config.secondary_color} />
+                            <polygon points="5,45 7,47 5,49 3,47" fill={config.secondary_color} />
+                            <polygon points="35,45 37,47 35,49 33,47" fill={config.secondary_color} />
+                          </>
+                        )}
+                        {b.id === "header_footer_band" && (
+                          <>
+                            <rect x="0" y="0" width="40" height="5" fill={config.primary_color} opacity="0.9" />
+                            <rect x="0" y="5" width="40" height="1.5" fill={config.secondary_color} opacity="0.85" />
+                            <rect x="0" y="47" width="40" height="5" fill={config.primary_color} opacity="0.85" />
+                            <rect x="0" y="45.5" width="40" height="1.2" fill={config.secondary_color} opacity="0.8" />
                           </>
                         )}
                         {b.id === "gradient_edge" && (
